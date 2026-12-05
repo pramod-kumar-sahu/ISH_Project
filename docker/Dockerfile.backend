@@ -1,0 +1,28 @@
+# ============================================================================
+# Stage 1: Build & Package Microservice
+# ============================================================================
+FROM eclipse-temurin:17-jdk-jammy AS builder
+WORKDIR /build
+
+# Copy parent and module descriptor files
+COPY ish-backend/pom.xml ./pom.xml
+COPY ish-backend/ish-common ./ish-common
+ARG SERVICE_NAME
+COPY ish-backend/${SERVICE_NAME} ./${SERVICE_NAME}
+
+# Build specific service with its dependencies
+RUN ./mvnw clean package -pl ${SERVICE_NAME} -am -DskipTests
+
+# ============================================================================
+# Stage 2: Minimal Distroless / JRE Runtime
+# ============================================================================
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+
+ARG SERVICE_NAME
+COPY --from=builder /build/${SERVICE_NAME}/target/*.jar app.jar
+
+# Standard non-root security execution
+USER 1001
+
+ENTRYPOINT ["java", "-XX:+UseG1GC", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

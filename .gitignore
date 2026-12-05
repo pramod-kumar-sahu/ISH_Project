@@ -1,0 +1,44 @@
+# Operating System Files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# IDE and Editor Files
+.idea/
+*.iml
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.classpath
+.project
+.settings/
+
+# Build and Dependency Artifacts
+target/
+*.jar
+*.war
+*.ear
+*.class
+node_modules/
+dist/
+.angular/
+tmp/
+out-tsc/
+
+# Log Files
+*.log
+logs/
+
+# Environment Variables & Secrets
+.env
+.env.local
+*.p12
+*.pem
+*.jks
+
+# Package Manager Caches
+.npm
+.yarn/

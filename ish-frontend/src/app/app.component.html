@@ -1,0 +1,34 @@
+<div class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
+  <!-- Government Official Top Banner -->
+  <header class="bg-gov-blue text-white shadow-md border-b-4 border-gov-gold">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-full bg-white text-gov-blue flex items-center justify-center font-bold text-xl shadow">
+          ISH
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">{{ title() }}</h1>
+          <p class="text-xs text-blue-200">Public Assistance Administration &amp; Casework Engine</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+          <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+          {{ systemStatus() }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <router-outlet></router-outlet>
+  </main>
+
+  <!-- Standard Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4">
+      Integrated Social Health (ISH) Benefits Management Platform &copy; {{ currentYear }} — Portfolio &amp; Learning Reference Architecture. Synthetic Data Only.
+    </div>
+  </footer>
+</div>
