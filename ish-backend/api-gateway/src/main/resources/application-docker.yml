@@ -1,0 +1,15 @@
+spring:
+  config:
+    activate:
+      on-profile: docker
+  data:
+    redis:
+      host: ${ISH_REDIS_HOST:redis}
+      port: ${ISH_REDIS_PORT:6379}
+      password: ${ISH_REDIS_PASSWORD:}
+
+ish:
+  redis:
+    enabled: ${ISH_REDIS_ENABLED:true}
+  routes:
+    auth-service-uri: http://auth-user-service:8081

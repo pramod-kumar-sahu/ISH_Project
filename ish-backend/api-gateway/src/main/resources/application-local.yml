@@ -1,0 +1,20 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  data:
+    redis:
+      host: ${ISH_REDIS_HOST:localhost}
+      port: ${ISH_REDIS_PORT:6379}
+      password: ${ISH_REDIS_PASSWORD:}
+
+management:
+  health:
+    redis:
+      enabled: false
+
+ish:
+  redis:
+    enabled: ${ISH_REDIS_ENABLED:false}
+  routes:
+    auth-service-uri: ${ISH_AUTH_SERVICE_URI:http://localhost:8081}

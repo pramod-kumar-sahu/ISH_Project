@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  profiles:
+    active: local
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - Authorization
+              - Content-Type
+              - X-Correlation-Id
+            exposedHeaders:
+              - X-Correlation-Id
+              - Location
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        - id: auth-user-service-auth
+          uri: ${ish.routes.auth-service-uri:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/users/**,/api/v1/roles/**,/api/v1/audit/**,/api/v1/admin/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: when_authorized
+
+ish:
+  redis:
+    enabled: ${ISH_REDIS_ENABLED:false}
+  security:
+    jwt:
+      secret: ${ISH_JWT_SECRET:}
+      issuer: ${ISH_JWT_ISSUER:ish-auth-service}
