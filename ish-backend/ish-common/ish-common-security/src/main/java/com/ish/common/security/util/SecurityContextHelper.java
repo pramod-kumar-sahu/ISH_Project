@@ -23,6 +23,18 @@ public final class SecurityContextHelper {
         return auth.getName();
     }
 
+    public static String getCurrentUserUuid() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return null;
+        }
+        Object principal = auth.getPrincipal();
+        if (principal instanceof IshUserPrincipal ishPrincipal) {
+            return ishPrincipal.getUserUuid();
+        }
+        return null;
+    }
+
     public static List<String> getCurrentUserRoles() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
@@ -35,5 +47,9 @@ public final class SecurityContextHelper {
 
     public static boolean hasRole(String role) {
         return getCurrentUserRoles().contains(role);
+    }
+
+    public static boolean hasAuthority(String authority) {
+        return getCurrentUserRoles().contains(authority);
     }
 }

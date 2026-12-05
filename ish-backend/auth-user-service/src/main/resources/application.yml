@@ -35,3 +35,22 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     operationsSorter: method
+
+ish:
+  security:
+    jwt:
+      secret: ${ISH_JWT_SECRET:}
+      access-token-expiration-seconds: ${ISH_JWT_ACCESS_EXP_SECONDS:900}
+      refresh-token-expiration-seconds: ${ISH_JWT_REFRESH_EXP_SECONDS:604800}
+      issuer: ${ISH_JWT_ISSUER:ish-auth-service}
+    cookie:
+      secure: ${ISH_COOKIE_SECURE:false}
+  redis:
+    enabled: ${ISH_REDIS_ENABLED:false}
+  kafka:
+    enabled: ${ISH_KAFKA_ENABLED:false}
+  bootstrap:
+    admin:
+      username: ${ISH_BOOTSTRAP_ADMIN_USERNAME:}
+      email: ${ISH_BOOTSTRAP_ADMIN_EMAIL:admin@ish-benefits.local}
+      password: ${ISH_BOOTSTRAP_ADMIN_PASSWORD:}

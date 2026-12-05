@@ -10,8 +10,12 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+    defer-datasource-initialization: true
   flyway:
     enabled: false
+  sql:
+    init:
+      mode: always
   data:
     redis:
       host: localhost
@@ -21,6 +25,20 @@ management:
   health:
     redis:
       enabled: false
+
+ish:
+  redis:
+    enabled: false
+  kafka:
+    enabled: false
+  security:
+    jwt:
+      secret: TEST_ONLY_HS512_SIGNING_KEY_64_BYTES_LONG_FOR_H2_SPRING_BOOT_TESTS_01
+      access-token-expiration-seconds: 900
+      refresh-token-expiration-seconds: 604800
+      issuer: ish-auth-service-test
+    cookie:
+      secure: false
 
 logging:
   level:

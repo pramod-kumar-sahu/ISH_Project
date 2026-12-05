@@ -16,3 +16,12 @@ spring:
     bootstrap-servers: kafka:29092
     consumer:
       group-id: auth-service-docker-group
+
+ish:
+  redis:
+    enabled: ${ISH_REDIS_ENABLED:true}
+  kafka:
+    enabled: ${ISH_KAFKA_ENABLED:true}
+  security:
+    cookie:
+      secure: ${ISH_COOKIE_SECURE:false}
