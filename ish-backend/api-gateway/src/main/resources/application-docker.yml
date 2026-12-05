@@ -13,3 +13,4 @@ ish:
     enabled: ${ISH_REDIS_ENABLED:true}
   routes:
     auth-service-uri: http://auth-user-service:8081
+    intake-service-uri: http://application-intake-service:8082

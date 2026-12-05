@@ -1,0 +1,99 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">My Benefit Applications</h2>
+      <p class="text-sm text-slate-500">
+        Track submitted applications, statutory deadlines, and expedited SNAP triage flags.
+      </p>
+    </div>
+    <a routerLink="/intake/new"
+       class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold hover:bg-brand-800 transition">
+      + Start New Application
+    </a>
+  </div>
+
+  @if (errorBanner()) {
+    <div role="alert" class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+      {{ errorBanner() }}
+    </div>
+  }
+
+  <!-- Quick Status Lookup -->
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row gap-3">
+    <input type="text"
+           [(ngModel)]="lookupNumber"
+           placeholder="Enter Application Number (e.g. APP-2026-12345)"
+           class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <button type="button"
+            (click)="trackApplication()"
+            class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-medium hover:bg-slate-700">
+      Check Status
+    </button>
+  </div>
+
+  @if (selectedStatus(); as tracker) {
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-bold text-gov-blue">{{ tracker.applicationNumber }}</span>
+        <div class="flex gap-2">
+          @if (tracker.expedited) {
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+              EXPEDITED 7-DAY SNAP
+            </span>
+          }
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+            {{ tracker.status }}
+          </span>
+        </div>
+      </div>
+      <p class="text-xs text-slate-700">
+        Programs: {{ tracker.programsRequested.join(', ') }} &middot;
+        Duplicate Screening: {{ tracker.duplicateCheckStatus }}
+        @if (tracker.statutoryDeadlineDate) {
+          &middot; Statutory Deadline: {{ tracker.statutoryDeadlineDate | date:'mediumDate' }}
+        }
+      </p>
+    </div>
+  }
+
+  <!-- Applications List -->
+  <div class="space-y-4">
+    @for (app of applications(); track app.applicationNumber) {
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-900">{{ app.applicationNumber }}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800">
+              {{ app.status }}
+            </span>
+            @if (app.expedited) {
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                EXPEDITED
+              </span>
+            }
+          </div>
+          <p class="text-xs text-slate-600">
+            Applicant: {{ app.primaryApplicantName }} ({{ app.primaryApplicantSsnMasked }}) &middot;
+            Programs: {{ app.programsRequested.join(', ') }} &middot;
+            Household Size: {{ app.householdMembers.length }}
+          </p>
+          <p class="text-xs text-slate-500">
+            Monthly Income: {{ app.totalStandardizedMonthlyIncome | currency }} &middot;
+            Countable Assets: {{ app.totalCountableAssets | currency }} &middot;
+            Expenses: {{ app.totalMonthlyExpenses | currency }}
+          </p>
+        </div>
+
+        <button type="button"
+                (click)="trackApplication(app.applicationNumber)"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          View Milestone
+        </button>
+      </div>
+    } @empty {
+      <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+        You have not started any benefit applications yet.
+      </div>
+    }
+  </div>
+</div>

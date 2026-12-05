@@ -1,0 +1,279 @@
+<div class="max-w-4xl mx-auto space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Benefit Application Intake Wizard</h2>
+      <p class="text-sm text-slate-500">
+        Synthetic data only. Complete Steps 1 to 5 to submit your multi-program benefit request.
+      </p>
+    </div>
+    @if (application(); as app) {
+      <span class="px-3 py-1 rounded-full bg-blue-100 text-gov-blue text-xs font-bold">
+        {{ app.applicationNumber }} &middot; {{ app.status }}
+      </span>
+    }
+  </div>
+
+  <!-- Stepper Bar -->
+  <div class="grid grid-cols-5 gap-2 text-center text-xs font-semibold">
+    @for (idx of [1, 2, 3, 4, 5]; track idx) {
+      <div [class]="step() === idx
+        ? 'rounded-lg bg-gov-blue text-white py-2 px-1'
+        : step() > idx
+          ? 'rounded-lg bg-emerald-100 text-emerald-800 py-2 px-1'
+          : 'rounded-lg bg-slate-200 text-slate-600 py-2 px-1'">
+        Step {{ idx }}
+      </div>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div role="alert" class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- STEP 1: Applicant & Programs -->
+  @if (step() === 1) {
+    <form [formGroup]="applicantForm" (ngSubmit)="createDraftApplication()"
+          class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4 text-sm">
+      <h3 class="text-lg font-semibold text-slate-900">1. Primary Applicant &amp; Programs</h3>
+
+      <div>
+        <span class="block font-medium text-slate-700 mb-2">Programs Requested</span>
+        <div class="flex flex-wrap gap-3">
+          @for (prog of availablePrograms; track prog) {
+            <label class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+              <input type="checkbox" [checked]="selectedPrograms().includes(prog)" (change)="toggleProgram(prog)" />
+              <span>{{ prog }}</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">First Name</label>
+          <input type="text" formControlName="firstName" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Last Name</label>
+          <input type="text" formControlName="lastName" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Synthetic SSN (999-XX-XXXX)</label>
+          <input type="text" formControlName="ssn" placeholder="999-12-4455" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Date of Birth</label>
+          <input type="date" formControlName="dateOfBirth" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Email</label>
+          <input type="email" formControlName="email" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Phone Number</label>
+          <input type="text" formControlName="phoneNumber" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-3">
+          <label class="block font-medium text-slate-700 mb-1">Street Address</label>
+          <input type="text" formControlName="residentialAddressLine1" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">City</label>
+          <input type="text" formControlName="city" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">State (2-letter)</label>
+          <input type="text" formControlName="state" maxlength="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 uppercase" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">ZIP Code</label>
+          <input type="text" formControlName="zipCode" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">County</label>
+          <input type="text" formControlName="county" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="submit" class="px-5 py-2.5 rounded-lg bg-gov-blue text-white font-semibold">
+          Save Draft &amp; Continue
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- STEP 2: Household Composition -->
+  @if (step() === 2 && application(); as app) {
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5 text-sm">
+      <h3 class="text-lg font-semibold text-slate-900">2. Household Composition ({{ app.householdMembers.length }})</h3>
+
+      <ul class="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+        @for (m of app.householdMembers; track m.memberUuid) {
+          <li class="px-4 py-2.5 flex items-center justify-between">
+            <span><strong>{{ m.firstName }} {{ m.lastName }}</strong> ({{ m.relationshipToHead }})</span>
+            <span class="font-mono text-xs text-slate-500">{{ m.ssnMasked }}</span>
+          </li>
+        }
+      </ul>
+
+      <form [formGroup]="memberForm" (ngSubmit)="addHouseholdMember()" class="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t pt-4">
+        <input type="text" formControlName="firstName" placeholder="First Name" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="text" formControlName="lastName" placeholder="Last Name" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <select formControlName="relationshipToHead" class="rounded-lg border border-slate-300 px-3 py-2">
+          <option value="SPOUSE">SPOUSE</option>
+          <option value="CHILD">CHILD</option>
+          <option value="PARENT">PARENT</option>
+          <option value="OTHER">OTHER</option>
+        </select>
+        <input type="date" formControlName="dateOfBirth" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="text" formControlName="ssn" placeholder="999-XX-XXXX" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <button type="submit" class="rounded-lg bg-slate-800 text-white font-medium px-4 py-2">
+          + Add Member
+        </button>
+      </form>
+
+      <div class="flex justify-end">
+        <button type="button" (click)="step.set(3)" class="px-5 py-2.5 rounded-lg bg-gov-blue text-white font-semibold">
+          Continue to Income &amp; Assets
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- STEP 3: Income & Assets -->
+  @if (step() === 3 && application(); as app) {
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-6 text-sm">
+      <h3 class="text-lg font-semibold text-slate-900">
+        3. Income &amp; Assets (Monthly Income: {{ app.totalStandardizedMonthlyIncome | currency }} | Assets: {{ app.totalCountableAssets | currency }})
+      </h3>
+
+      <form [formGroup]="incomeForm" (ngSubmit)="addIncome()" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <select formControlName="memberUuid" class="rounded-lg border border-slate-300 px-3 py-2">
+          @for (m of app.householdMembers; track m.memberUuid) {
+            <option [value]="m.memberUuid">{{ m.firstName }} {{ m.lastName }}</option>
+          }
+        </select>
+        <select formControlName="incomeType" class="rounded-lg border border-slate-300 px-3 py-2">
+          <option value="WAGES">WAGES</option>
+          <option value="SELF_EMPLOYMENT">SELF_EMPLOYMENT</option>
+          <option value="UNEMPLOYMENT">UNEMPLOYMENT</option>
+          <option value="SSI">SSI</option>
+        </select>
+        <select formControlName="frequency" class="rounded-lg border border-slate-300 px-3 py-2">
+          <option value="MONTHLY">MONTHLY</option>
+          <option value="BI_WEEKLY">BI_WEEKLY</option>
+          <option value="WEEKLY">WEEKLY</option>
+          <option value="ANNUAL">ANNUAL</option>
+        </select>
+        <div class="flex gap-2">
+          <input type="number" formControlName="grossAmount" min="0" step="0.01" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <button type="submit" class="px-3 py-2 rounded-lg bg-slate-800 text-white whitespace-nowrap">+ Income</button>
+        </div>
+      </form>
+
+      <form [formGroup]="assetForm" (ngSubmit)="addAsset()" class="grid grid-cols-1 sm:grid-cols-4 gap-3 border-t pt-4">
+        <select formControlName="memberUuid" class="rounded-lg border border-slate-300 px-3 py-2">
+          @for (m of app.householdMembers; track m.memberUuid) {
+            <option [value]="m.memberUuid">{{ m.firstName }} {{ m.lastName }}</option>
+          }
+        </select>
+        <select formControlName="assetType" class="rounded-lg border border-slate-300 px-3 py-2">
+          <option value="CHECKING">CHECKING</option>
+          <option value="SAVINGS">SAVINGS</option>
+          <option value="VEHICLE">VEHICLE</option>
+          <option value="STOCKS">STOCKS</option>
+        </select>
+        <input type="text" formControlName="institutionName" placeholder="Institution" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <div class="flex gap-2">
+          <input type="number" formControlName="countableValue" min="0" step="0.01" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <button type="submit" class="px-3 py-2 rounded-lg bg-slate-800 text-white whitespace-nowrap">+ Asset</button>
+        </div>
+      </form>
+
+      <div class="flex justify-between pt-2">
+        <button type="button" (click)="step.set(2)" class="px-4 py-2 rounded-lg border border-slate-300">Back</button>
+        <button type="button" (click)="step.set(4)" class="px-5 py-2.5 rounded-lg bg-gov-blue text-white font-semibold">
+          Continue to Expenses
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- STEP 4: Shelter & Utility Expenses -->
+  @if (step() === 4 && application(); as app) {
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5 text-sm">
+      <h3 class="text-lg font-semibold text-slate-900">
+        4. Shelter &amp; Utility Expenses (Total: {{ app.totalMonthlyExpenses | currency }})
+      </h3>
+
+      <form [formGroup]="expenseForm" (ngSubmit)="addExpense()" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <select formControlName="expenseType" class="rounded-lg border border-slate-300 px-3 py-2">
+          <option value="RENT">RENT</option>
+          <option value="MORTGAGE">MORTGAGE</option>
+          <option value="UTILITY_HEATING">UTILITY_HEATING</option>
+          <option value="CHILD_CARE">CHILD_CARE</option>
+        </select>
+        <input type="number" formControlName="monthlyAmount" min="0" step="0.01" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-medium">+ Add Expense</button>
+      </form>
+
+      <div class="flex justify-between pt-2">
+        <button type="button" (click)="step.set(3)" class="px-4 py-2 rounded-lg border border-slate-300">Back</button>
+        <button type="button" (click)="step.set(5)" class="px-5 py-2.5 rounded-lg bg-gov-blue text-white font-semibold">
+          Review &amp; Submit
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- STEP 5: Review & Electronic Signature -->
+  @if (step() === 5 && application(); as app) {
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5 text-sm">
+      @if (app.status === 'SUBMITTED') {
+        <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-5 space-y-2">
+          <h3 class="text-lg font-bold text-emerald-900">Application Submitted: {{ app.applicationNumber }}</h3>
+          <p class="text-emerald-800">
+            Status: <strong>{{ app.status }}</strong> &middot;
+            Expedited 7-Day Triage: <strong>{{ app.expedited ? 'YES' : 'NO' }}</strong> &middot;
+            Statutory Decision Deadline: <strong>{{ app.statutoryDeadlineDate }}</strong>
+          </p>
+          <div class="pt-2">
+            <a routerLink="/applications" class="px-4 py-2 rounded-lg bg-gov-blue text-white text-xs font-semibold">
+              Go to My Applications
+            </a>
+          </div>
+        </div>
+      } @else {
+        <h3 class="text-lg font-semibold text-slate-900">5. Review &amp; Electronic Signature</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+          <div><span class="text-xs text-slate-500">Programs</span><div class="font-semibold">{{ app.programsRequested.join(', ') }}</div></div>
+          <div><span class="text-xs text-slate-500">Household Size</span><div class="font-semibold">{{ app.householdMembers.length }}</div></div>
+          <div><span class="text-xs text-slate-500">Monthly Income / Assets</span><div class="font-semibold">{{ app.totalStandardizedMonthlyIncome | currency }} / {{ app.totalCountableAssets | currency }}</div></div>
+        </div>
+
+        <form [formGroup]="submitForm" (ngSubmit)="submitFinalApplication()" class="space-y-4">
+          <label class="flex items-start space-x-2">
+            <input type="checkbox" formControlName="attestationAccepted" class="mt-1" />
+            <span>I attest under penalty of perjury (synthetic learning simulation) that all reported household, income, and asset data is accurate.</span>
+          </label>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Electronic Signature (Full Legal Name)</label>
+            <input type="text" formControlName="electronicSignature" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div class="flex justify-between">
+            <button type="button" (click)="step.set(4)" class="px-4 py-2 rounded-lg border border-slate-300">Back</button>
+            <button type="submit" class="px-5 py-2.5 rounded-lg bg-emerald-700 text-white font-semibold hover:bg-emerald-800">
+              Submit Application
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+</div>

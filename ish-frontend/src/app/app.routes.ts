@@ -24,6 +24,18 @@ export const routes: Routes = [
       import('./features/auth/register.component').then(m => m.RegisterComponent)
   },
   {
+    path: 'applications',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/intake/my-applications.component').then(m => m.MyApplicationsComponent)
+  },
+  {
+    path: 'intake/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/intake/intake-wizard.component').then(m => m.IntakeWizardComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },

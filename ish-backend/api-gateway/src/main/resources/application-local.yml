@@ -18,3 +18,4 @@ ish:
     enabled: ${ISH_REDIS_ENABLED:false}
   routes:
     auth-service-uri: ${ISH_AUTH_SERVICE_URI:http://localhost:8081}
+    intake-service-uri: ${ISH_INTAKE_SERVICE_URI:http://localhost:8082}

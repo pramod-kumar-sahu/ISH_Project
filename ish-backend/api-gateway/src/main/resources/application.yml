@@ -34,6 +34,10 @@ spring:
           uri: ${ish.routes.auth-service-uri:http://localhost:8081}
           predicates:
             - Path=/api/v1/auth/**,/api/v1/users/**,/api/v1/roles/**,/api/v1/audit/**,/api/v1/admin/**
+        - id: application-intake-service
+          uri: ${ish.routes.intake-service-uri:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/applications/**
 
 management:
   endpoints:

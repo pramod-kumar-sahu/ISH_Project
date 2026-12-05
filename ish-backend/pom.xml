@@ -24,6 +24,7 @@
         <module>ish-common/ish-common-events</module>
         <module>api-gateway</module>
         <module>auth-user-service</module>
+        <module>application-intake-service</module>
     </modules>
 
     <properties>

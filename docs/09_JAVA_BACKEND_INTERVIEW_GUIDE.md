@@ -124,3 +124,13 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q14: How did you integrate Spring Cloud API Gateway with shared security libraries without WebFlux/Servlet conflicts?
 - **Answer:** "Spring Cloud Gateway runs on reactive Netty/WebFlux, whereas `ish-common-security` transitively pulled in `spring-boot-starter-web` (Tomcat/Servlet) and `spring-boot-starter-data-jpa`. In `api-gateway/pom.xml`, we excluded `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, and `spring-boot-starter-security` from `ish-common-security` so `api-gateway` stays purely reactive while still reusing `JwtTokenProvider` and `TokenRevocationStore`. Our `JwtAuthenticationGatewayFilter` (`GlobalFilter`) validates the Bearer JWT at the perimeter, checks the revocation blocklist, and injects `X-User-Id`, `X-User-Name`, and `X-User-Roles` headers downstream—and in multi-JVM deployments, Redis is required so revocation written by `auth-user-service` is immediately visible to `api-gateway`."
+
+---
+
+### 4. Sprint 2 Implemented Walkthrough (`application-intake-service`)
+
+#### Q15: How do you search for duplicate SSNs in `application-intake-service` when SSNs are encrypted with randomized AES-256-GCM?
+- **Answer:** "Our `AesGcmAttributeConverter` uses a fresh 12-byte random IV on every encryption, so encrypting the same SSN twice produces two completely different ciphertexts—you cannot query `WHERE primary_applicant_ssn_encrypted = ?`. To solve that in `application-intake-service`, `SsnCryptoHelper` computes a deterministic salted SHA-256 blind index (`primary_applicant_ssn_search_hash`) stored in an indexed `VARCHAR(64)` column (`idx_app_ssn_hash`), alongside a display-only masked column (`***-**-1234`). Duplicate screening runs in $O(1)$ against that hash and checks whether any active application (`DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `APPROVED`) overlaps on `programs_requested`, returning HTTP `409 Conflict` (`DUPLICATE_APPLICATION_EXISTS`)."
+
+#### Q16: How do you guarantee `ApplicationSubmitted` events aren't lost if Kafka is down during submission?
+- **Answer:** "In `IntakeServiceImpl.submitApplication()`, we use the Transactional Outbox pattern via `ApplicationSubmittedEventPublisher`. Within the same ACID database transaction that updates the application status to `SUBMITTED` and computes the 7-day expedited vs. 30-day statutory deadline, we persist a `BaseDomainEvent` snapshot into the `outbox_events` table. When `ish.kafka.enabled=true`, it dispatches to `ish.app.application.submitted.v1` and marks `published = true` on broker acknowledgment."
