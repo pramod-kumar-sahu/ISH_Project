@@ -1,8 +1,13 @@
 <div class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
+  <!-- Top HTTP Loading Bar -->
+  @if (loadingService.isLoading()) {
+    <div class="fixed top-0 left-0 right-0 h-1 bg-gov-gold animate-pulse z-50"></div>
+  }
+
   <!-- Government Official Top Banner -->
   <header class="bg-gov-blue text-white shadow-md border-b-4 border-gov-gold">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center space-x-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <a routerLink="/portal" class="flex items-center space-x-3">
         <div class="w-10 h-10 rounded-full bg-white text-gov-blue flex items-center justify-center font-bold text-xl shadow">
           ISH
         </div>
@@ -10,13 +15,41 @@
           <h1 class="text-xl font-bold tracking-tight">{{ title() }}</h1>
           <p class="text-xs text-blue-200">Public Assistance Administration &amp; Casework Engine</p>
         </div>
-      </div>
-      <div class="flex items-center space-x-2">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-          <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-          {{ systemStatus() }}
-        </span>
-      </div>
+      </a>
+
+      <nav class="flex flex-wrap items-center gap-3 text-sm">
+        <a routerLink="/portal"
+           routerLinkActive="underline font-semibold"
+           class="px-2 py-1 text-blue-100 hover:text-white">
+          Portal
+        </a>
+
+        <a *appHasRole="['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR']"
+           routerLink="/admin"
+           routerLinkActive="underline font-semibold"
+           class="px-2 py-1 text-blue-100 hover:text-white">
+          Admin Console
+        </a>
+
+        @if (authService.isAuthenticated()) {
+          @if (authService.currentUser(); as user) {
+            <span class="px-2.5 py-1 rounded-full bg-blue-900/70 text-xs text-blue-100 border border-blue-700">
+              {{ user.username }}
+            </span>
+          }
+          <button type="button"
+                  (click)="logout()"
+                  class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+            Sign Out
+          </button>
+        } @else {
+          <a routerLink="/auth/login"
+             routerLinkActive="underline font-semibold"
+             class="px-3 py-1.5 rounded-lg bg-white text-gov-blue text-xs font-semibold hover:bg-blue-50 transition">
+            Sign In
+          </a>
+        }
+      </nav>
     </div>
   </header>
 

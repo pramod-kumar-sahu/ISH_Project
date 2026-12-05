@@ -1,0 +1,372 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Administration &amp; RBAC Console</h2>
+      <p class="text-sm text-slate-500">
+        Manage agency staff &amp; citizen accounts, role permissions, and security audit trails.
+      </p>
+    </div>
+    @if (authService.hasAnyRole(['ROLE_SYS_ADMIN'])) {
+      <button type="button"
+              (click)="openCreateModal()"
+              class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold hover:bg-brand-800 transition">
+        + Provision User
+      </button>
+    }
+  </div>
+
+  <!-- Alerts -->
+  @if (errorBanner()) {
+    <div role="alert" class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+      {{ errorBanner() }}
+    </div>
+  }
+  @if (successBanner()) {
+    <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
+      {{ successBanner() }}
+    </div>
+  }
+
+  <!-- System Status KPI Cards -->
+  @if (systemStatus(); as stats) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase text-slate-500">Total Users</div>
+        <div class="mt-1 text-2xl font-bold text-slate-900">{{ stats.totalUsers }}</div>
+        <div class="mt-1 text-xs text-emerald-700">{{ stats.activeUsers }} active accounts</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase text-slate-500">RBAC Roles</div>
+        <div class="mt-1 text-2xl font-bold text-gov-blue">{{ stats.totalRoles }}</div>
+        <div class="mt-1 text-xs text-slate-500">Profile: {{ stats.activeProfile }}</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase text-slate-500">Security Audit Events</div>
+        <div class="mt-1 text-2xl font-bold text-indigo-700">{{ stats.totalAuditEvents }}</div>
+        <div class="mt-1 text-xs text-slate-500">Immutable audit_logs</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase text-slate-500">Infra Integrations</div>
+        <div class="mt-2 flex flex-wrap gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+            Redis: {{ stats.redisRevocationEnabled ? 'ON' : 'LOCAL' }}
+          </span>
+          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+            Kafka: {{ stats.kafkaAuditEnabled ? 'ON' : 'LOCAL' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Tab Navigation -->
+  <div class="border-b border-slate-200 flex space-x-6">
+    <button type="button"
+            (click)="switchTab('users')"
+            [class]="activeTab() === 'users'
+              ? 'border-b-2 border-gov-blue text-gov-blue pb-3 text-sm font-semibold'
+              : 'text-slate-500 hover:text-slate-700 pb-3 text-sm font-medium'">
+      Users ({{ userTotalElements() }})
+    </button>
+    <button type="button"
+            (click)="switchTab('roles')"
+            [class]="activeTab() === 'roles'
+              ? 'border-b-2 border-gov-blue text-gov-blue pb-3 text-sm font-semibold'
+              : 'text-slate-500 hover:text-slate-700 pb-3 text-sm font-medium'">
+      Roles &amp; Permissions ({{ roles().length }})
+    </button>
+    <button type="button"
+            (click)="switchTab('audit')"
+            [class]="activeTab() === 'audit'
+              ? 'border-b-2 border-gov-blue text-gov-blue pb-3 text-sm font-semibold'
+              : 'text-slate-500 hover:text-slate-700 pb-3 text-sm font-medium'">
+      Audit Trail
+    </button>
+  </div>
+
+  <!-- TAB 1: Users -->
+  @if (activeTab() === 'users') {
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input type="text"
+               [(ngModel)]="searchQuery"
+               (keyup.enter)="loadUsers(0)"
+               placeholder="Search username, name, email..."
+               class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <select [(ngModel)]="roleFilter"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="">All Roles</option>
+          @for (role of roles(); track role.name) {
+            <option [value]="role.name">{{ role.name }}</option>
+          }
+        </select>
+        <select [(ngModel)]="activeFilter"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="">All Statuses</option>
+          <option value="true">Active Only</option>
+          <option value="false">Inactive Only</option>
+        </select>
+        <button type="button"
+                (click)="loadUsers(0)"
+                class="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm font-medium hover:bg-slate-700">
+          Filter Users
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">User</th>
+              <th class="px-4 py-3">Roles</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (user of users(); track user.userUuid) {
+              <tr>
+                <td class="px-4 py-3">
+                  <div class="font-semibold text-slate-900">{{ user.firstName }} {{ user.lastName }}</div>
+                  <div class="text-xs text-slate-500">{{ user.username }} &middot; {{ user.email }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex flex-wrap gap-1">
+                    @for (role of user.roles; track role) {
+                      <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                        {{ role }}
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td class="px-4 py-3">
+                  @if (user.locked) {
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                      LOCKED
+                    </span>
+                  } @else if (user.active) {
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                      ACTIVE
+                    </span>
+                  } @else {
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
+                      INACTIVE
+                    </span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-right space-x-2">
+                  @if (authService.hasAnyRole(['ROLE_SYS_ADMIN'])) {
+                    <button type="button"
+                            (click)="openEditRolesModal(user)"
+                            class="text-xs font-semibold text-brand-700 hover:underline">
+                      Edit Roles
+                    </button>
+                    <button type="button"
+                            (click)="toggleUserActive(user)"
+                            class="text-xs font-semibold text-slate-700 hover:underline">
+                      {{ user.active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                    @if (user.locked) {
+                      <button type="button"
+                              (click)="unlockUser(user)"
+                              class="text-xs font-semibold text-amber-700 hover:underline">
+                        Unlock
+                      </button>
+                    }
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="px-4 py-6 text-center text-slate-500">No users matched the current filter.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 text-xs text-slate-600">
+        <span>Page {{ userPage() + 1 }} of {{ userTotalPages() || 1 }}</span>
+        <div class="space-x-2">
+          <button type="button"
+                  [disabled]="userPage() === 0"
+                  (click)="loadUsers(userPage() - 1)"
+                  class="px-3 py-1 rounded border border-slate-300 disabled:opacity-40">
+            Previous
+          </button>
+          <button type="button"
+                  [disabled]="userPage() + 1 >= userTotalPages()"
+                  (click)="loadUsers(userPage() + 1)"
+                  class="px-3 py-1 rounded border border-slate-300 disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: Roles & Permissions -->
+  @if (activeTab() === 'roles') {
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      @for (role of roles(); track role.name) {
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="font-bold text-gov-blue text-sm">{{ role.name }}</div>
+          <p class="mt-1 text-xs text-slate-600">{{ role.description }}</p>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            @for (perm of role.permissions; track perm) {
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-xs">{{ perm }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 3: Audit Trail -->
+  @if (activeTab() === 'audit') {
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input type="text" [(ngModel)]="auditActorFilter" placeholder="Actor ID..."
+               class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input type="text" [(ngModel)]="auditActionFilter" placeholder="Action Type (e.g. USER_LOGIN_SUCCESS)"
+               class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input type="text" [(ngModel)]="auditCorrelationFilter" placeholder="Correlation ID..."
+               class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <button type="button" (click)="loadAuditLogs(0)"
+                class="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm font-medium hover:bg-slate-700">
+          Search Audit Logs
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-50 text-left font-semibold uppercase text-slate-500">
+            <tr>
+              <th class="px-3 py-2">Timestamp</th>
+              <th class="px-3 py-2">Actor</th>
+              <th class="px-3 py-2">Action</th>
+              <th class="px-3 py-2">Resource</th>
+              <th class="px-3 py-2">Correlation ID</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (entry of auditLogs(); track entry.id) {
+              <tr>
+                <td class="px-3 py-2 whitespace-nowrap text-slate-600">{{ entry.timestamp | date:'short' }}</td>
+                <td class="px-3 py-2">
+                  <span class="font-semibold">{{ entry.actorId }}</span>
+                  <span class="text-slate-500"> ({{ entry.actorRole }})</span>
+                </td>
+                <td class="px-3 py-2 font-mono text-indigo-700">{{ entry.actionType }}</td>
+                <td class="px-3 py-2">{{ entry.resourceType }}: {{ entry.resourceId }}</td>
+                <td class="px-3 py-2 font-mono text-slate-500">{{ entry.correlationId }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-3 py-6 text-center text-slate-500">No audit records found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 text-xs text-slate-600">
+        <span>Page {{ auditPage() + 1 }} of {{ auditTotalPages() || 1 }} ({{ auditTotalElements() }} total)</span>
+        <div class="space-x-2">
+          <button type="button" [disabled]="auditPage() === 0" (click)="loadAuditLogs(auditPage() - 1)"
+                  class="px-3 py-1 rounded border border-slate-300 disabled:opacity-40">
+            Previous
+          </button>
+          <button type="button" [disabled]="auditPage() + 1 >= auditTotalPages()" (click)="loadAuditLogs(auditPage() + 1)"
+                  class="px-3 py-1 rounded border border-slate-300 disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Provision User Modal -->
+  @if (showCreateModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 class="text-lg font-bold text-slate-900">Provision Staff / Platform User</h3>
+          <button type="button" (click)="showCreateModal.set(false)" class="text-slate-400 hover:text-slate-700">&times;</button>
+        </div>
+        <form [formGroup]="createUserForm" (ngSubmit)="submitCreateUser()" class="space-y-3 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">First Name</label>
+              <input type="text" formControlName="firstName" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Last Name</label>
+              <input type="text" formControlName="lastName" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Username</label>
+            <input type="text" formControlName="username" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Email</label>
+            <input type="email" formControlName="email" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Temporary Password</label>
+            <input type="password" formControlName="password" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Assign Roles</label>
+            <div class="grid grid-cols-2 gap-2 border border-slate-200 rounded-lg p-3 max-h-40 overflow-y-auto">
+              @for (role of roles(); track role.name) {
+                <label class="flex items-center space-x-2 text-xs">
+                  <input type="checkbox"
+                         [checked]="selectedRolesForCreate().includes(role.name)"
+                         (change)="toggleCreateRole(role.name)" />
+                  <span>{{ role.name }}</span>
+                </label>
+              }
+            </div>
+          </div>
+          <div class="flex justify-end space-x-2 pt-2">
+            <button type="button" (click)="showCreateModal.set(false)"
+                    class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700">Cancel</button>
+            <button type="submit"
+                    class="px-4 py-2 rounded-lg bg-gov-blue text-white font-semibold">Create User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Roles Modal -->
+  @if (editingUser(); as target) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 class="text-lg font-bold text-slate-900">Edit Roles: {{ target.username }}</h3>
+          <button type="button" (click)="editingUser.set(null)" class="text-slate-400 hover:text-slate-700">&times;</button>
+        </div>
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+          @for (role of roles(); track role.name) {
+            <label class="flex items-center space-x-2 text-sm">
+              <input type="checkbox"
+                     [checked]="selectedRolesForEdit().includes(role.name)"
+                     (change)="toggleEditRole(role.name)" />
+              <span>{{ role.name }}</span>
+            </label>
+          }
+        </div>
+        <div class="flex justify-end space-x-2 pt-2">
+          <button type="button" (click)="editingUser.set(null)"
+                  class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm">Cancel</button>
+          <button type="button" (click)="submitEditRoles()"
+                  class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold">Save Roles</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

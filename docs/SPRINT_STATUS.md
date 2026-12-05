@@ -12,15 +12,15 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 0 — Foundation & Tooling** | **COMPLETE** | `mvnw clean test` (`7/7` H2/JUnit5), `ng build`, `ng test` (`3/3` Karma ChromeHeadless) | `2946980` |
 | **Sprint 1A — `ish-common-security` & `auth-user-service`** *(Modules 1, 2, 31, 32)* | **COMPLETE (H2 Verified)** | `mvnw clean test` (`23/23` across `ish-common-security` `3/3` + `auth-user-service` `20/20`) | `4ef5f94` |
-| **Sprint 1B — `api-gateway`** *(Port 8080)* | **COMPLETE (Mock Downstream Verified)** | `mvnw clean test` (`26/26` total backend tests including `ApiGatewayRoutingAndSecurityTest` `3/3`) | *Committed in next step* |
+| **Sprint 1B — `api-gateway`** *(Port 8080)* | **COMPLETE (Verified)** | `mvnw clean test` (`26/26` total backend tests including `ApiGatewayRoutingAndSecurityTest` `3/3`) | `1a331c1` |
+| **Sprint 1C — `ish-frontend` Auth & Admin UI + Live Gateway E2E** | **COMPLETE (H2 + Live E2E Verified)** | `ng build` succeeded; `ng test` (`7/7` Karma specs); Live HTTP E2E across `api-gateway` (`18080`) + `auth-user-service` (`18081`) passed (`12/12` assertions) | *Committed in next step* |
 
 ---
 
-## 2. Current & Upcoming Sprint 1 Components
+## 2. Sprint 1 Completion & Next Planned Sprint
 
-1. **`auth-user-service` (Port 8081):** Implemented & H2-verified (`AuthController`, `UserController`, `RoleController`, `AuditController`, `AdminConfigController`, `JwtAuthenticationFilter`, BCrypt-12, 5-attempt 423 lockout, refresh rotation, logout JTI revocation, immutable `audit_logs` with `REQUIRES_NEW` propagation, Flyway `V1`–`V3`).
-2. **`api-gateway` (Port 8080):** Implemented & verified (`CorrelationIdGatewayFilter`, `JwtAuthenticationGatewayFilter` with `TokenRevocationStore` check & `X-User-Id` / `X-User-Roles` header propagation, CORS for `http://localhost:4200`, `WebTestClient` integration tests).
-3. **`ish-frontend` Auth & Admin UI:** *Next component.* Login, Citizen Registration, `AuthService`, 401 refresh interceptor, Role-guarded Admin User/Role/Audit screens, E2E/integration verification.
+- **Sprint 1 (Modules 1, 2, 31, 32):** **COMPLETE** under H2/in-memory local verification (`auth-user-service` + `api-gateway` + Angular Auth/Admin UI + [Postman Collection](file:///C:/ISH%20PROJECT/docs/postman/ISH_Sprint1_Auth_Gateway.postman_collection.json)).
+- **Sprint 2 (Modules 3, 4, 14, 17, 21 — `application-intake-service`):** *Starting next.* Application Registration, Data Collection, Household Management, Duplicate Detection (Salted SHA-256 SSN blind index + AES-256-GCM encryption), Status Tracking, Kafka outbox/event contract, and Angular Intake Wizard.
 
 ---
 

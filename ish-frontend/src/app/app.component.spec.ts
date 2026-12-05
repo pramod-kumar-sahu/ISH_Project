@@ -1,13 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AppComponent } from './app.component';
 import { PortalHomeComponent } from './features/portal/portal-home.component';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AppComponent, PortalHomeComponent],
-      providers: [provideRouter([])]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
   });
 
@@ -24,7 +27,7 @@ describe('AppComponent', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Integrated Social Health');
   });
 
-  it('should render Sprint 0 portal home metrics', () => {
+  it('should render portal home metrics', () => {
     const fixture = TestBed.createComponent(PortalHomeComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;

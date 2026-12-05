@@ -1,29 +1,83 @@
-<div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
-  <div class="border-b border-slate-100 pb-5 mb-6">
-    <h2 class="text-2xl font-semibold text-slate-900">Sprint 0 Architecture Baseline Verified</h2>
-    <p class="mt-1 text-sm text-slate-500">
-      Enterprise foundation initialized with Angular 17+ Standalone Architecture, Spring Boot 3.2 microservices, MySQL 8.0, Redis 7.2, and Kafka KRaft messaging.
-    </p>
-  </div>
+<div class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+      <div>
+        <h2 class="text-2xl font-semibold text-slate-900">
+          @if (authService.currentUser(); as user) {
+            Welcome, {{ user.firstName }} {{ user.lastName }}
+          } @else {
+            Integrated Social Health (ISH) Portal
+          }
+        </h2>
+        <p class="mt-1 text-sm text-slate-500">
+          Public assistance intake, eligibility determination, casework, and administration platform.
+        </p>
+      </div>
 
-  <!-- Foundation Metrics Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-    <div class="p-5 rounded-lg border border-slate-200 bg-slate-50">
-      <div class="text-sm font-medium text-slate-500">Backend Services Mesh</div>
-      <div class="mt-2 text-2xl font-bold text-gov-blue">8 Microservices</div>
-      <p class="mt-1 text-xs text-slate-600">Fronted by Spring Cloud API Gateway (Port 8080)</p>
+      <div class="flex flex-wrap gap-3">
+        @if (!authService.isAuthenticated()) {
+          <a routerLink="/auth/login"
+             class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold hover:bg-brand-800 transition">
+            Sign In
+          </a>
+          <a routerLink="/auth/register"
+             class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+            Citizen Registration
+          </a>
+        } @else {
+          <a *appHasRole="['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR']"
+             routerLink="/admin"
+             class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold hover:bg-brand-800 transition">
+            Open Admin Console
+          </a>
+        }
+      </div>
     </div>
 
-    <div class="p-5 rounded-lg border border-slate-200 bg-slate-50">
-      <div class="text-sm font-medium text-slate-500">Security &amp; Governance</div>
-      <div class="mt-2 text-2xl font-bold text-emerald-600">JWT + RBAC + AES-256</div>
-      <p class="mt-1 text-xs text-slate-600">Stateless auth, Redis revocation &amp; blind indexing</p>
-    </div>
+    @if (authService.currentUser(); as user) {
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div class="p-4 rounded-lg border border-slate-200 bg-slate-50">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Roles</div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (role of user.roles; track role) {
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                {{ role }}
+              </span>
+            }
+          </div>
+        </div>
+        <div class="p-4 rounded-lg border border-slate-200 bg-slate-50">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Granted Permissions ({{ user.permissions.length }})</div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            @for (perm of user.permissions; track perm) {
+              <span class="px-2 py-0.5 rounded text-xs font-mono bg-slate-200 text-slate-700">
+                {{ perm }}
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    }
 
-    <div class="p-5 rounded-lg border border-slate-200 bg-slate-50">
-      <div class="text-sm font-medium text-slate-500">Event Infrastructure</div>
-      <div class="mt-2 text-2xl font-bold text-indigo-600">Kafka 3.7 KRaft</div>
-      <p class="mt-1 text-xs text-slate-600">Choreographed Sagas with Dead Letter Queues</p>
+    <!-- Foundation Metrics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="p-5 rounded-lg border border-slate-200 bg-slate-50">
+        <div class="text-sm font-medium text-slate-500">Backend Services Mesh</div>
+        <div class="mt-2 text-2xl font-bold text-gov-blue">8 Microservices</div>
+        <p class="mt-1 text-xs text-slate-600">Fronted by Spring Cloud API Gateway (Port 8080)</p>
+      </div>
+
+      <div class="p-5 rounded-lg border border-slate-200 bg-slate-50">
+        <div class="text-sm font-medium text-slate-500">Security &amp; Governance</div>
+        <div class="mt-2 text-2xl font-bold text-emerald-600">JWT + RBAC + AES-256</div>
+        <p class="mt-1 text-xs text-slate-600">Stateless auth, JTI revocation &amp; audit trail</p>
+      </div>
+
+      <div class="p-5 rounded-lg border border-slate-200 bg-slate-50">
+        <div class="text-sm font-medium text-slate-500">Event Infrastructure</div>
+        <div class="mt-2 text-2xl font-bold text-indigo-600">Kafka 3.7 KRaft</div>
+        <p class="mt-1 text-xs text-slate-600">Choreographed Sagas with Dead Letter Queues</p>
+      </div>
     </div>
   </div>
 </div>

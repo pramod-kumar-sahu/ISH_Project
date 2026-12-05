@@ -1,0 +1,79 @@
+<div class="max-w-lg mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-slate-900">Citizen Self-Registration</h2>
+    <p class="mt-1 text-sm text-slate-500">
+      Create a synthetic citizen account to apply for and track assistance benefits.
+    </p>
+  </div>
+
+  @if (errorMessage()) {
+    <div role="alert" class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+      <p class="font-medium">{{ errorMessage() }}</p>
+      @if (fieldErrors().length) {
+        <ul class="mt-1 list-disc list-inside text-xs">
+          @for (item of fieldErrors(); track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="firstName" class="block text-sm font-medium text-slate-700 mb-1">First Name</label>
+        <input id="firstName" type="text" formControlName="firstName"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+      </div>
+      <div>
+        <label for="lastName" class="block text-sm font-medium text-slate-700 mb-1">Last Name</label>
+        <input id="lastName" type="text" formControlName="lastName"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+      </div>
+    </div>
+
+    <div>
+      <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+      <input id="username" type="text" formControlName="username" autocomplete="username"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+      @if (registerForm.controls.username.touched && registerForm.controls.username.invalid) {
+        <p class="mt-1 text-xs text-red-600">At least 4 characters (letters, digits, ., _, -).</p>
+      }
+    </div>
+
+    <div>
+      <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+    </div>
+
+    <div>
+      <label for="phoneNumber" class="block text-sm font-medium text-slate-700 mb-1">Phone (Optional)</label>
+      <input id="phoneNumber" type="tel" formControlName="phoneNumber"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+    </div>
+
+    <div>
+      <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+      @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+        <p class="mt-1 text-xs text-red-600">Password must be at least 8 characters.</p>
+      }
+    </div>
+
+    <button type="submit"
+            [disabled]="submitting()"
+            class="w-full rounded-lg bg-gov-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50 transition">
+      {{ submitting() ? 'Creating account...' : 'Create Citizen Account' }}
+    </button>
+  </form>
+
+  <div class="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+    Already registered?
+    <a routerLink="/auth/login" class="font-semibold text-brand-700 hover:underline">
+      Sign In
+    </a>
+  </div>
+</div>

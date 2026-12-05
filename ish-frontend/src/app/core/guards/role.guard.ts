@@ -1,14 +1,18 @@
 import { inject } from '@angular/core';
-import { Router, CanActivateFn } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 export const roleGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
-  const expectedRoles: string[] = route.data?.['roles'] || [];
-  const userRolesJson = localStorage.getItem('ish_user_roles');
-  const userRoles: string[] = userRolesJson ? JSON.parse(userRolesJson) : [];
+  const authService = inject(AuthService);
 
-  const hasRequiredRole = expectedRoles.some(role => userRoles.includes(role));
-  if (hasRequiredRole) {
+  if (!authService.isAuthenticated()) {
+    router.navigate(['/auth/login'], { queryParams: { returnUrl: state.url } });
+    return false;
+  }
+
+  const expectedRoles: string[] = route.data?.['roles'] || [];
+  if (authService.hasAnyRole(expectedRoles)) {
     return true;
   }
 
