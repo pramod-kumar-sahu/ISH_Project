@@ -43,6 +43,13 @@ export const routes: Routes = [
       import('./features/verification/verification-workbench.component').then(m => m.VerificationWorkbenchComponent)
   },
   {
+    path: 'eligibility',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ROLE_CASEWORKER', 'ROLE_SUPERVISOR', 'ROLE_POLICY_ADMIN', 'ROLE_SYS_ADMIN'] },
+    loadComponent: () =>
+      import('./features/eligibility/eligibility-workbench.component').then(m => m.EligibilityWorkbenchComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },

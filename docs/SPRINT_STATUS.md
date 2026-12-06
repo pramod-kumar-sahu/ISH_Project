@@ -15,15 +15,16 @@
 | **Sprint 1B — `api-gateway`** *(Port 8080)* | **COMPLETE (Verified)** | `mvnw clean test` (`26/26` total backend tests including `ApiGatewayRoutingAndSecurityTest` `3/3`) | `1a331c1` |
 | **Sprint 1C — `ish-frontend` Auth & Admin UI + Live Gateway E2E** | **COMPLETE (H2 + Live E2E Verified)** | `ng build` succeeded; `ng test` (`7/7` Karma specs); Live HTTP E2E across `api-gateway` (`18080`) + `auth-user-service` (`18081`) passed (`12/12` assertions) | `65f5dd8` |
 | **Sprint 2 — `application-intake-service` & Angular Intake Wizard** *(Modules 3, 4, 14, 17, 21)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean test` (`32/32` across 7 modules); `ng build` & `ng test` (`9/9` Karma specs); Live 3-service E2E via Gateway passed (`5/5` probes) | `ca71502` |
-| **Sprint 3 — `verification-integration-service` & Angular Verification Workbench** *(Modules 15, 16, 18, 19)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean test` (`39/39` across 8 modules); `ng build` & `ng test` (`10/10` Karma specs); Live 3-service E2E via Gateway passed (`6/6` probes) | *Committed in next step* |
+| **Sprint 3 — `verification-integration-service` & Angular Verification Workbench** *(Modules 15, 16, 18, 19)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean test` (`39/39` across 8 modules); `ng build` & `ng test` (`10/10` Karma specs); Live 3-service E2E via Gateway passed (`6/6` probes) | `140ecda` |
+| **Sprint 4 — `eligibility-rules-service` & Angular Eligibility Workbench** *(Modules 5, 20, 23)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean install` (`46/46` across 9 modules); `ng build` & `ng test` (`12/12` Karma specs); Live 3-service E2E via Gateway passed (`7/7` checks) | *Committed in next step* |
 
 ---
 
-## 2. Sprint 3 Completion & Next Planned Sprint
+## 2. Sprint 4 Completion & Next Planned Sprint
 
-- **Sprint 3 (Modules 15, 16, 18, 19 — `verification-integration-service`):** **COMPLETE** under H2/in-memory verification (`verification-integration-service` on port `8083`, Flyway `V1`, synthetic SSA identity / Wage Clearinghouse / Asset Registry adapters wrapped with Resilience4j `@Retry` and `@CircuitBreaker`, discrepancy percentage scoring, supervisor override, masked SSN handling, transactional `outbox_events` for `ish.verif.verification.completed.v1`, Gateway routing, and Angular Verification Workbench `/verifications`).
-- **Sprint 4 (Modules 5, 20, 23 — `eligibility-rules-service`):** *Next eligible sprint.* 2026 FPL guideline administration, rule configuration registry, deterministic MEDICAID (138% FPL), SNAP (130% gross / 100% net + Thrifty Food Plan), and TANF rules engine + simulation mode, transactional outbox (`ish.rules.eligibility.determined.v1`), Gateway routing, and Angular Eligibility & Rules Workbench UI.
-- **Pending Local MySQL Check:** All Sprint 1–3 Flyway migrations (`auth-user-service` `V1`–`V3`, `application-intake-service` `V1`, `verification-integration-service` `V1`) are ready; local MySQL 8.0.46 execution remains pending user `.env` / DB credential setup.
+- **Sprint 4 (Modules 5, 20, 23 — `eligibility-rules-service`):** **COMPLETE** under H2/in-memory verification (`eligibility-rules-service` on port `8084`, Flyway `V1` & `V2` 2026 FPL/rule seeds + baseline H2 seeder, `EligibilityCacheConfig` Redis/in-memory hybrid caching, deterministic `MEDICAID` 138% MAGI, `SNAP` 130% gross/100% net + Thrifty Food Plan, and `TANF` evaluators with step-by-step trace, What-If non-persisted simulation, `$1,000/month` supervisor threshold indicator, transactional `outbox_events` for `ish.rules.eligibility.determined.v1`, Gateway routing, and Angular Eligibility Workbench `/eligibility`).
+- **Sprint 5 (Modules 6, 9, 10, 22, 24 — `case-management-service`):** *Next eligible sprint.* Master Benefit Case lifecycle, Supervisor Four-Eyes sign-off (`>$1,000/month`), Caseworker Tasks & Appointment scheduling, Case Notes, transactional outbox (`ish.case.certified.v1`), Gateway routing, and Angular Case Management Workbench UI.
+- **Pending Local MySQL Check:** All Sprint 1–4 Flyway migrations (`auth-user-service` `V1`–`V3`, `application-intake-service` `V1`, `verification-integration-service` `V1`, `eligibility-rules-service` `V1`–`V2`) are ready; local MySQL 8.0.46 execution remains pending user `.env` / DB credential setup.
 
 ---
 

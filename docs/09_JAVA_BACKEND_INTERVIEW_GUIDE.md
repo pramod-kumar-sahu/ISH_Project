@@ -144,3 +144,13 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q18: How do you handle external provider faults, discrepancies, and PII protection in `verification-integration-service`?
 - **Answer:** "Each verification request records raw provider variance (`discrepancy_percentage`) alongside an overall outcome (`VERIFIED`, `DISCREPANCY_FLAGGED`, or `PENDING_MANUAL_REVIEW` when a circuit opens or fallback activates). Sensitive values such as SSNs are masked to `***-**-XXXX` before logging or persisting verification summaries, correlation IDs (`X-Correlation-ID`) flow from `api-gateway` through `CorrelationIdFilter` into MDC and audit logs, and supervisors (`ROLE_SUPERVISOR`, `ROLE_SYS_ADMIN`) can perform a documented override (`/{requestUuid}/override`) that updates the status to `OVERRIDDEN` and emits a `VerificationCompleted` outbox event on `ish.verif.verification.completed.v1`."
+
+---
+
+### 6. Sprint 4 Implemented Walkthrough (`eligibility-rules-service`)
+
+#### Q19: How did you structure the Eligibility Rules Engine so rules stay maintainable and testable without brittle `if/else` chains?
+- **Answer:** "In `eligibility-rules-service`, we applied the Strategy pattern via `ProgramRuleEvaluator` beans (`MedicaidRuleEvaluator`, `SnapRuleEvaluator`, `TanfRuleEvaluator`). `EligibilityServiceImpl` maps them cleanly by `ProgramType`, passes versioned JSON rule parameters from `RulesCatalogService` (cached via `EligibilityCacheConfig`) plus the household's 2026 FPL tier, and records every evaluated predicate into a `RuleStepTrace` log (`[PASS]/[FAIL]`, evaluated vs. threshold values) so caseworkers and auditors can see the exact statutory reason for every approval or denial."
+
+#### Q20: Why do What-If simulations share the same engine as official determinations without polluting MySQL or Kafka?
+- **Answer:** "Both `evaluateOfficial()` and `simulateWhatIf()` delegate to the identical deterministic `runRules()` pipeline so benefit amounts always match policy calculations to the cent. Only `evaluateOfficial()` (guarded to staff/policy roles via `@PreAuthorize`) writes `eligibility_determinations` rows and appends a `RULES_DETERMINED` `BaseDomainEvent` to `outbox_events` inside an ACID transaction, while `simulateWhatIf()` runs read-only and returns transient trace breakdowns without mutating state."

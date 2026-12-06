@@ -106,8 +106,8 @@ npm start
 - **Sprint 1:** Security, Authentication, RBAC & Administration (`auth-user-service`, `api-gateway`) *(Complete — H2 + Live E2E)*
 - **Sprint 2:** Application Registration, Intake Data Collection & Duplicate Detection (`application-intake-service`) *(Complete — H2 + Live E2E)*
 - **Sprint 3:** External Data Integration & Automated Verifications (`verification-integration-service`) *(Complete — H2 + Live E2E)*
-- **Sprint 4:** Policy Configuration, Eligibility Engine & Benefit Calculation (`eligibility-rules-service`) *(In Progress / Next)*
-- **Sprint 5:** Master Case Management, Workload Tasks & Appointments (`case-management-service`)
+- **Sprint 4:** Policy Configuration, Eligibility Engine & Benefit Calculation (`eligibility-rules-service`) *(Complete — H2 + Live E2E)*
+- **Sprint 5:** Master Case Management, Workload Tasks & Appointments (`case-management-service`) *(In Progress / Next)*
 - **Sprint 6:** Benefit Issuance, EBT Ledger & Payment Management (`benefit-payment-service`)
 - **Sprint 7:** Document Management, Notices & Multi-Channel Communications (`document-correspondence-service`)
 - **Sprint 8:** Change Reporting, Recertifications & Overpayment Recovery

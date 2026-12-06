@@ -44,6 +44,13 @@
           Verifications
         </a>
 
+        <a *appHasRole="['ROLE_CASEWORKER', 'ROLE_SUPERVISOR', 'ROLE_POLICY_ADMIN', 'ROLE_SYS_ADMIN']"
+           routerLink="/eligibility"
+           routerLinkActive="underline font-semibold"
+           class="px-2 py-1 text-blue-100 hover:text-white">
+          Eligibility
+        </a>
+
         <a *appHasRole="['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR']"
            routerLink="/admin"
            routerLinkActive="underline font-semibold"

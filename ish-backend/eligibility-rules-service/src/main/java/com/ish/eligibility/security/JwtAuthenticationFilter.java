@@ -1,0 +1,73 @@
+package com.ish.eligibility.security;
+
+import com.ish.common.security.jwt.JwtTokenClaims;
+import com.ish.common.security.jwt.JwtTokenProvider;
+import com.ish.common.security.revocation.TokenRevocationStore;
+import com.ish.common.security.util.IshUserPrincipal;
+import io.jsonwebtoken.JwtException;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final String BEARER_PREFIX = "Bearer ";
+
+    private final JwtTokenProvider jwtTokenProvider;
+    private final TokenRevocationStore tokenRevocationStore;
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header != null && header.startsWith(BEARER_PREFIX)) {
+            String token = header.substring(BEARER_PREFIX.length()).trim();
+            try {
+                JwtTokenClaims claims = jwtTokenProvider.parseAndValidate(token);
+                if (JwtTokenProvider.TOKEN_TYPE_ACCESS.equals(claims.getTokenType())
+                        && !tokenRevocationStore.isTokenRevoked(claims.getJti())) {
+
+                    List<GrantedAuthority> authorities = new ArrayList<>();
+                    if (claims.getRoles() != null) {
+                        claims.getRoles().forEach(r -> authorities.add(new SimpleGrantedAuthority(r)));
+                    }
+                    if (claims.getPermissions() != null) {
+                        claims.getPermissions().forEach(p -> authorities.add(new SimpleGrantedAuthority(p)));
+                    }
+
+                    IshUserPrincipal principal = new IshUserPrincipal(
+                            claims.getUserUuid(), claims.getUsername(), claims.getEmail());
+
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(principal, null, authorities);
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
+            } catch (JwtException | IllegalArgumentException ex) {
+                log.debug("Rejected invalid JWT on eligibility URI [{}]: {}", request.getRequestURI(), ex.getMessage());
+                SecurityContextHolder.clearContext();
+            }
+        }
+
+        filterChain.doFilter(request, response);
+    }
+}
