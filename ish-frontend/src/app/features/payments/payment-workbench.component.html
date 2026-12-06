@@ -1,0 +1,143 @@
+<div class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-gov-blue">EBT Ledger &amp; Benefit Disbursement Center</h2>
+      <p class="text-sm text-slate-600 mt-1">
+        View available EBT balances, double-entry ledger statements, idempotent issuances, and monthly payout batches.
+      </p>
+    </div>
+    <button type="button" (click)="refreshData()"
+            class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-800">
+      Refresh Ledger
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ successMessage() }}</div>
+  }
+
+  <!-- Citizen My EBT Summary -->
+  @if (myLedger(); as ledger) {
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <span class="text-xs uppercase font-bold text-slate-500">My Benefit Accounts ({{ ledger.citizenUsername }})</span>
+          <h3 class="text-2xl font-bold text-emerald-700">Available Balance: {{ ledger.totalAvailableBalance | currency }}</h3>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @for (acc of ledger.accounts; track acc.accountUuid) {
+            <div class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+              <div class="font-bold text-gov-blue">{{ acc.programType }} • EBT ****{{ acc.ebtCardLast4 }}</div>
+              <div class="text-slate-600">{{ acc.caseNumber }} — {{ acc.currentBalance | currency }}</div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm text-left">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-2 pr-3">Period</th>
+              <th class="py-2 pr-3">Case</th>
+              <th class="py-2 pr-3">Type</th>
+              <th class="py-2 pr-3">Amount</th>
+              <th class="py-2 pr-3">Balance After</th>
+              <th class="py-2">Idempotency Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of ledger.recentTransactions; track t.transactionUuid) {
+              <tr class="border-b border-slate-100">
+                <td class="py-2 pr-3">{{ t.billingPeriod }}</td>
+                <td class="py-2 pr-3 font-semibold text-gov-blue">{{ t.caseNumber }}</td>
+                <td class="py-2 pr-3">{{ t.entryType }}</td>
+                <td class="py-2 pr-3 font-semibold">{{ t.amount | currency }}</td>
+                <td class="py-2 pr-3">{{ t.balanceAfter | currency }}</td>
+                <td class="py-2 text-xs font-mono text-slate-500">{{ t.idempotencyKey }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="py-4 text-center text-slate-500 text-sm">No EBT ledger transactions posted yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Finance / Caseworker Administration Console -->
+  @if (isFinanceStaff()) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <form [formGroup]="accountForm" (ngSubmit)="createAccount()"
+            class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-800">1. Provision Benefit Account</h3>
+        <input type="text" formControlName="caseNumber" placeholder="Case #"
+               class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="text" formControlName="citizenUsername" placeholder="Citizen Username"
+               class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <select formControlName="programType" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+            <option value="SNAP">SNAP</option>
+            <option value="TANF">TANF</option>
+            <option value="MEDICAID">MEDICAID</option>
+          </select>
+          <input type="number" step="0.01" formControlName="monthlyAuthorized" placeholder="Monthly $"
+                 class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+        </div>
+        <button type="submit" [disabled]="loading()"
+                class="w-full py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold">
+          Provision Account
+        </button>
+      </form>
+
+      <form [formGroup]="issueForm" (ngSubmit)="submitTransaction()"
+            class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-800">2. Idempotent Credit / Debit</h3>
+        <input type="text" formControlName="caseNumber" placeholder="Case #"
+               class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="text" formControlName="idempotencyKey" placeholder="Idempotency Key"
+               class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono" />
+        <div class="grid grid-cols-3 gap-2">
+          <select formControlName="entryType" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+            <option value="CREDIT_ISSUED">CREDIT</option>
+            <option value="DEBIT_DISBURSED">DEBIT</option>
+            <option value="ADJUSTMENT_CREDIT">ADJUST+</option>
+            <option value="RECOUPMENT_DEBIT">RECOUP-</option>
+          </select>
+          <input type="number" step="0.01" formControlName="amount"
+                 class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+          <input type="text" formControlName="billingPeriod"
+                 class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+        </div>
+        <button type="submit" [disabled]="loading()"
+                class="w-full py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold">
+          Post Ledger Entry
+        </button>
+      </form>
+
+      <form [formGroup]="batchForm" (ngSubmit)="triggerBatch()"
+            class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-800">3. Run Monthly Payout Batch</h3>
+        <select formControlName="programType" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+          <option value="SNAP">SNAP</option>
+          <option value="TANF">TANF</option>
+          <option value="MEDICAID">MEDICAID</option>
+        </select>
+        <input type="text" formControlName="billingPeriod" placeholder="YYYY-MM"
+               class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <button type="submit" [disabled]="loading()"
+                class="w-full py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold">
+          Execute Idempotent Batch
+        </button>
+        <div class="text-xs text-slate-500 pt-1">
+          Recent batches executed: <strong>{{ batches().length }}</strong>
+        </div>
+      </form>
+    </div>
+  }
+</div>

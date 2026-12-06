@@ -22,3 +22,4 @@ ish:
     verification-service-uri: ${ISH_VERIF_SERVICE_URI:http://localhost:8083}
     eligibility-service-uri: ${ISH_ELIG_SERVICE_URI:http://localhost:8084}
     case-service-uri: ${ISH_CASE_SERVICE_URI:http://localhost:8085}
+    payment-service-uri: ${ISH_PAYMENT_SERVICE_URI:http://localhost:8086}

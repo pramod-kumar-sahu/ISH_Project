@@ -108,8 +108,8 @@ npm start
 - **Sprint 3:** External Data Integration & Automated Verifications (`verification-integration-service`) *(Complete — H2 + Live E2E)*
 - **Sprint 4:** Policy Configuration, Eligibility Engine & Benefit Calculation (`eligibility-rules-service`) *(Complete — H2 + Live E2E)*
 - **Sprint 5:** Master Case Management, Workload Tasks & Appointments (`case-management-service`) *(Complete — H2 + Live E2E)*
-- **Sprint 6:** Benefit Issuance, EBT Ledger & Payment Management (`benefit-payment-service`) *(In Progress / Next)*
-- **Sprint 7:** Document Management, Notices & Multi-Channel Communications (`document-correspondence-service`)
+- **Sprint 6:** Benefit Issuance, EBT Ledger & Payment Management (`benefit-payment-service`) *(Complete — H2 + Live E2E)*
+- **Sprint 7:** Document Management, Notices & Multi-Channel Communications (`document-correspondence-service`) *(In Progress / Next)*
 - **Sprint 8:** Change Reporting, Recertifications & Overpayment Recovery
 - **Sprint 9:** Appeals, Grievances, Quality Assurance & Compliance
 - **Sprint 10:** Executive Analytics, Reporting, Archival & System Hardening

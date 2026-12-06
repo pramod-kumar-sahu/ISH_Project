@@ -161,3 +161,10 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q21: How is the Four-Eyes Separation of Duties rule enforced for high-benefit (> $1,000/month) cases?
 - **Answer:** "When `CaseServiceImpl.openCase()` detects `monthlyBenefitAmount > $1,000.00`, it marks `supervisorApprovalRequired = true`, sets `caseStatus = PENDING_SUPERVISOR_APPROVAL`, and creates an urgent `SUPERVISOR_SIGNOFF` task without emitting `CASE_CERTIFIED`. Even if an employee holds both `ROLE_CASEWORKER` and `ROLE_SUPERVISOR` authorities, `supervisorApprove()` explicitly validates `supervisor.equalsIgnoreCase(assignedCaseworker)` and `certifiedBy`—throwing `BusinessRuleViolationException` (HTTP `422 Unprocessable Entity`) if they match. Only a distinct supervisor can transition the case to `ACTIVE` and publish `ish.case.certified.v1`."
+
+---
+
+### 8. Sprint 6 Implemented Walkthrough (`benefit-payment-service`)
+
+#### Q22: How do you prevent double-disbursement of EBT benefits when payment requests or monthly batches are retried?
+- **Answer:** "`payment_transactions` enforces a `UNIQUE KEY uk_txn_idempotency (idempotency_key)` constraint, and `PaymentServiceImpl.postLedgerTransaction()` looks up `findByIdempotencyKey(idemKey)` before touching the balance. If the key already exists (such as a retried API call or re-run of `BATCH-CASE-2026-xxxxx-2026-12`), it returns the original committed transaction with `idempotentReplay = true` without mutating `current_balance` or writing a duplicate `outbox_events` record. Combined with debit overdraft protection (`available < requested` -> `422`), the double-entry EBT ledger stays strictly balanced."

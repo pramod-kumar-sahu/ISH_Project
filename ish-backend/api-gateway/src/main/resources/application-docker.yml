@@ -17,3 +17,4 @@ ish:
     verification-service-uri: http://verification-integration-service:8083
     eligibility-service-uri: http://eligibility-rules-service:8084
     case-service-uri: http://case-management-service:8085
+    payment-service-uri: http://benefit-payment-service:8086
