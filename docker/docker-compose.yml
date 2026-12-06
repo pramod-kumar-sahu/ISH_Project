@@ -1,8 +1,25 @@
 version: '3.8'
 
+x-backend-env: &backend-common-env
+  SPRING_PROFILES_ACTIVE: docker
+  ISH_DB_HOST: mysql
+  ISH_DB_PORT: 3306
+  ISH_DB_USERNAME: ${ISH_DB_USER:-ish_user}
+  ISH_DB_PASSWORD: ${ISH_DB_PASSWORD:?Set ISH_DB_PASSWORD in .env}
+  ISH_FLYWAY_USER: ${ISH_FLYWAY_USER:-ish_migrator}
+  ISH_FLYWAY_PASSWORD: ${ISH_FLYWAY_PASSWORD:?Set ISH_FLYWAY_PASSWORD in .env}
+  ISH_REDIS_HOST: redis
+  ISH_REDIS_PORT: 6379
+  ISH_REDIS_PASSWORD: ${ISH_REDIS_PASSWORD:?Set ISH_REDIS_PASSWORD in .env}
+  ISH_REDIS_ENABLED: "true"
+  ISH_KAFKA_ENABLED: "true"
+  ISH_JWT_SECRET: ${ISH_JWT_SECRET:?Set 64-byte ISH_JWT_SECRET in .env}
+  ISH_ENCRYPTION_SECRET: ${ISH_ENCRYPTION_SECRET:?Set 32-byte ISH_ENCRYPTION_SECRET in .env}
+  ISH_SSN_HASH_SALT: ${ISH_SSN_HASH_SALT:?Set ISH_SSN_HASH_SALT in .env}
+
 services:
   # ============================================================================
-  # MySQL 8.0 Primary Relational Database Cluster
+  # Core Data & Messaging Infrastructure
   # ============================================================================
   mysql:
     image: mysql:8.0.36
@@ -12,7 +29,9 @@ services:
       MYSQL_ROOT_PASSWORD: ${ISH_DB_ROOT_PASSWORD:?Set ISH_DB_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ish_auth_db
       MYSQL_USER: ${ISH_DB_USER:-ish_user}
-      MYSQL_PASSWORD: ${ISH_DB_PASSWORD:?Set ISH_DB_USER and ISH_DB_PASSWORD in .env}
+      MYSQL_PASSWORD: ${ISH_DB_PASSWORD:?Set ISH_DB_PASSWORD in .env}
+      ISH_FLYWAY_USER: ${ISH_FLYWAY_USER:-ish_migrator}
+      ISH_FLYWAY_PASSWORD: ${ISH_FLYWAY_PASSWORD:?Set ISH_FLYWAY_PASSWORD in .env}
     ports:
       - "3306:3306"
     volumes:
@@ -27,13 +46,10 @@ services:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
       - ish-network
 
-  # ============================================================================
-  # Redis 7.2 In-Memory Cache & Token Revocation Store
-  # ============================================================================
   redis:
     image: redis:7.2-alpine
     container_name: ish-redis
@@ -49,13 +65,10 @@ services:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
       - ish-network
 
-  # ============================================================================
-  # Apache Kafka 3.7 Event Broker (KRaft Mode - No ZooKeeper Required)
-  # ============================================================================
   kafka:
     image: confluentinc/cp-kafka:7.6.0
     container_name: ish-kafka
@@ -81,10 +94,251 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "kafka-cluster cluster-id --bootstrap-server localhost:9092 || exit 1"]
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1"]
       interval: 15s
       timeout: 10s
-      retries: 5
+      retries: 10
+    networks:
+      - ish-network
+
+  # ============================================================================
+  # ISH Spring Boot Microservices Mesh
+  # ============================================================================
+  auth-user-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: auth-user-service
+        SERVER_PORT: 8081
+    container_name: ish-auth-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+      ISH_BOOTSTRAP_ADMIN_USERNAME: ${ISH_BOOTSTRAP_ADMIN_USERNAME:-sys.admin}
+      ISH_BOOTSTRAP_ADMIN_EMAIL: ${ISH_BOOTSTRAP_ADMIN_EMAIL:-admin@ish-benefits.local}
+      ISH_BOOTSTRAP_ADMIN_PASSWORD: ${ISH_BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  application-intake-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: application-intake-service
+        SERVER_PORT: 8082
+    container_name: ish-intake-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  verification-integration-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: verification-integration-service
+        SERVER_PORT: 8083
+    container_name: ish-verification-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  eligibility-rules-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: eligibility-rules-service
+        SERVER_PORT: 8084
+    container_name: ish-eligibility-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+    ports:
+      - "8084:8084"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  case-management-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: case-management-service
+        SERVER_PORT: 8085
+    container_name: ish-case-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  benefit-payment-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: benefit-payment-service
+        SERVER_PORT: 8086
+    container_name: ish-payment-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+    ports:
+      - "8086:8086"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  document-correspondence-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: document-correspondence-service
+        SERVER_PORT: 8087
+    container_name: ish-document-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+      ISH_DOC_STORAGE_PATH: /var/ish/doc-vault
+    volumes:
+      - doc_vault_data:/var/ish/doc-vault
+    ports:
+      - "8087:8087"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  reporting-analytics-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: reporting-analytics-service
+        SERVER_PORT: 8088
+    container_name: ish-analytics-service
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-common-env
+    ports:
+      - "8088:8088"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ish-network
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+      args:
+        SERVICE_NAME: api-gateway
+        SERVER_PORT: 8080
+    container_name: ish-api-gateway
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      ISH_REDIS_HOST: redis
+      ISH_REDIS_PORT: 6379
+      ISH_REDIS_PASSWORD: ${ISH_REDIS_PASSWORD:?Set ISH_REDIS_PASSWORD in .env}
+      ISH_REDIS_ENABLED: "true"
+      ISH_JWT_SECRET: ${ISH_JWT_SECRET:?Set 64-byte ISH_JWT_SECRET in .env}
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      auth-user-service:
+        condition: service_started
+    networks:
+      - ish-network
+
+  ish-frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: ish-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
     networks:
       - ish-network
 
@@ -96,3 +350,4 @@ volumes:
   mysql_data:
   redis_data:
   kafka_data:
+  doc_vault_data:

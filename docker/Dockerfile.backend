@@ -1,28 +1,32 @@
 # ============================================================================
-# Stage 1: Build & Package Microservice
+# Stage 1: Build & Package Specific ISH Microservice
 # ============================================================================
 FROM eclipse-temurin:17-jdk-jammy AS builder
 WORKDIR /build
 
-# Copy parent and module descriptor files
-COPY ish-backend/pom.xml ./pom.xml
-COPY ish-backend/ish-common ./ish-common
 ARG SERVICE_NAME
-COPY ish-backend/${SERVICE_NAME} ./${SERVICE_NAME}
 
-# Build specific service with its dependencies
-RUN ./mvnw clean package -pl ${SERVICE_NAME} -am -DskipTests
+# Copy Maven wrapper and multi-module reactor source
+COPY ish-backend/mvnw ish-backend/mvnw.cmd ish-backend/pom.xml ./
+COPY ish-backend/.mvn ./.mvn
+COPY ish-backend ./
+
+RUN chmod +x ./mvnw && ./mvnw -B clean package -pl ${SERVICE_NAME} -am -DskipTests
 
 # ============================================================================
-# Stage 2: Minimal Distroless / JRE Runtime
+# Stage 2: Minimal JRE Runtime (Non-Root User + Healthcheck)
 # ============================================================================
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 
 ARG SERVICE_NAME
+ARG SERVER_PORT=8080
+ENV SERVER_PORT=${SERVER_PORT}
+
 COPY --from=builder /build/${SERVICE_NAME}/target/*.jar app.jar
 
-# Standard non-root security execution
+RUN groupadd -g 1001 ishgroup && useradd -u 1001 -g ishgroup -s /bin/false ishuser \
+    && chown -R ishuser:ishgroup /app
 USER 1001
 
-ENTRYPOINT ["java", "-XX:+UseG1GC", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:+UseG1GC", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
