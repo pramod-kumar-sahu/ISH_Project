@@ -52,3 +52,16 @@ export interface CitizenLedgerSummaryResponse {
   accounts: BenefitAccountResponse[];
   recentTransactions: PaymentTransactionResponse[];
 }
+
+export interface OverpaymentClaimResponse {
+  claimUuid: string;
+  caseNumber: string;
+  citizenUsername: string;
+  overpaymentReason: string;
+  originalOverpaidAmount: number;
+  remainingBalance: number;
+  monthlyRecoupmentCap: number;
+  claimStatus: string;
+  createdBy: string;
+  createdAt: string;
+}

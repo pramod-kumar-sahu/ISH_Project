@@ -6,6 +6,7 @@ import {
   BenefitAccountResponse,
   CitizenLedgerSummaryResponse,
   LedgerEntryType,
+  OverpaymentClaimResponse,
   PaymentChannel,
   PaymentTransactionResponse,
   PayoutBatchResponse,
@@ -56,5 +57,34 @@ export class PaymentService {
 
   getBatches(): Observable<PayoutBatchResponse[]> {
     return this.http.get<PayoutBatchResponse[]>(`${API_CONFIG.baseUrl}/payments/batches`);
+  }
+
+  getMyOverpayments(): Observable<OverpaymentClaimResponse[]> {
+    return this.http.get<OverpaymentClaimResponse[]>(`${API_CONFIG.baseUrl}/payments/overpayments/my-claims`);
+  }
+
+  listAllOverpayments(): Observable<OverpaymentClaimResponse[]> {
+    return this.http.get<OverpaymentClaimResponse[]>(`${API_CONFIG.baseUrl}/payments/overpayments`);
+  }
+
+  createOverpaymentClaim(payload: {
+    caseNumber: string;
+    overpaymentReason: string;
+    overpaidAmount: number;
+    monthlyRecoupmentCap?: number;
+  }): Observable<OverpaymentClaimResponse> {
+    return this.http.post<OverpaymentClaimResponse>(`${API_CONFIG.baseUrl}/payments/overpayments`, payload);
+  }
+
+  executeRecoupment(
+    claimUuid: string,
+    idempotencyKey: string,
+    recoupAmount: number,
+    billingPeriod: string
+  ): Observable<OverpaymentClaimResponse> {
+    return this.http.post<OverpaymentClaimResponse>(
+      `${API_CONFIG.baseUrl}/payments/overpayments/${encodeURIComponent(claimUuid)}/recoup`,
+      { idempotencyKey, recoupAmount, billingPeriod }
+    );
   }
 }

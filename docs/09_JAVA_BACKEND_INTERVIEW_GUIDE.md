@@ -175,3 +175,10 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q23: How did you harden document upload and download endpoints against malicious files and unauthorized cross-citizen access?
 - **Answer:** "In `DocumentCorrespondenceServiceImpl.uploadDocument()`, we enforce a strict MIME allowlist (`application/pdf`, `image/png`, `image/jpeg`, `text/plain`), reject empty uploads and `..` path-traversal filenames (`StringUtils.cleanPath`), generate a UUID-prefixed safe storage filename on disk, and record a cryptographic `SHA-256` digest (`sha256_checksum`). Both metadata and binary download (`/{documentUuid}/download`) invoke `enforceOwnerOrStaff()` so citizens can only download their own files while staff/auditors can review and verify across cases."
+
+---
+
+### 10. Sprint 8 Implemented Walkthrough (Lifecycle Changes, Recertifications & Recovery)
+
+#### Q24: How does overpayment recoupment integrate cleanly with the double-entry EBT ledger without exceeding statutory monthly limits?
+- **Answer:** "`OverpaymentService.executeRecoupment()` validates that the requested recoupment does not exceed the claim's statutory `monthly_recoupment_cap` (default 10%, throwing `422 BusinessRuleViolationException` otherwise) and caps the final deduction at `remaining_balance`. It delegates directly to `PaymentService.postLedgerTransaction()` using `LedgerEntryType.RECOUPMENT_DEBIT` and the caller's `idempotencyKey`, so balance subtraction, overdraft guard, outbox event persistence, and claim status transition (`RECOVERING` -> `PAID_IN_FULL`) execute inside one ACID transaction."

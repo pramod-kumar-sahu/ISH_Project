@@ -69,6 +69,12 @@ export const routes: Routes = [
       import('./features/documents/document-workbench.component').then(m => m.DocumentWorkbenchComponent)
   },
   {
+    path: 'lifecycle',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/lifecycle/lifecycle-workbench.component').then(m => m.LifecycleWorkbenchComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },

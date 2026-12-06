@@ -74,3 +74,36 @@ export interface AppointmentResponse {
   meetingNotes?: string;
   createdAt: string;
 }
+
+export type ChangeType = 'INCOME_CHANGE' | 'HOUSEHOLD_SIZE_CHANGE' | 'ADDRESS_CHANGE' | 'EMPLOYMENT_LOSS';
+export type ChangeReportStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPLIED' | 'REJECTED';
+
+export interface ChangeReportResponse {
+  changeUuid: string;
+  caseNumber: string;
+  citizenUsername: string;
+  changeType: ChangeType;
+  reportedEffectiveDate: string;
+  newMonthlyIncome?: number;
+  newHouseholdSize?: number;
+  description: string;
+  reportStatus: ChangeReportStatus;
+  reviewedBy?: string;
+  reviewNotes?: string;
+  createdAt: string;
+}
+
+export interface RecertificationResponse {
+  recertUuid: string;
+  caseNumber: string;
+  citizenUsername: string;
+  currentEndDate: string;
+  selfAttestedIncome: number;
+  householdSize: number;
+  proposedMonthlyBenefit?: number;
+  status: string;
+  processedBy?: string;
+  newCertificationStartDate?: string;
+  newCertificationEndDate?: string;
+  createdAt: string;
+}

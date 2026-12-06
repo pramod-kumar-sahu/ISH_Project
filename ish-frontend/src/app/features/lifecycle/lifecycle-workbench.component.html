@@ -1,0 +1,123 @@
+<div class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-gov-blue">Change Reporting, Recertifications &amp; Recovery</h2>
+      <p class="text-sm text-slate-600 mt-1">
+        Report mid-certification household/income changes, renew expiring certifications, and track capped overpayment recoupment.
+      </p>
+    </div>
+    <button type="button" (click)="refreshAll()"
+            class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-800">
+      Refresh
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ successMessage() }}</div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <form [formGroup]="changeForm" (ngSubmit)="submitChange()"
+          class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <h3 class="text-base font-bold text-slate-800">Report Circumstance Change</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" formControlName="caseNumber" placeholder="Case #"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <select formControlName="changeType" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+          <option value="INCOME_CHANGE">INCOME_CHANGE</option>
+          <option value="HOUSEHOLD_SIZE_CHANGE">HOUSEHOLD_SIZE_CHANGE</option>
+          <option value="ADDRESS_CHANGE">ADDRESS_CHANGE</option>
+          <option value="EMPLOYMENT_LOSS">EMPLOYMENT_LOSS</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="date" formControlName="reportedEffectiveDate"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="number" step="0.01" formControlName="newMonthlyIncome" placeholder="New Income ($/mo)"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      </div>
+      <textarea rows="2" formControlName="description"
+                class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"></textarea>
+      <button type="submit" [disabled]="loading()"
+              class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold">
+        Submit Change Report
+      </button>
+    </form>
+
+    <form [formGroup]="recertForm" (ngSubmit)="submitRecert()"
+          class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <h3 class="text-base font-bold text-slate-800">Submit Benefit Recertification</h3>
+      <input type="text" formControlName="caseNumber" placeholder="Case #"
+             class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input type="number" step="0.01" formControlName="selfAttestedIncome" placeholder="Monthly Income"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="number" formControlName="householdSize" placeholder="Household Size"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      </div>
+      <button type="submit" [disabled]="loading()"
+              class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold">
+        Submit Renewal Packet
+      </button>
+    </form>
+  </div>
+
+  <!-- Change Reports List -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+    <h3 class="text-base font-bold text-slate-800">Change Reports ({{ changeReports().length }})</h3>
+    @for (chg of changeReports(); track chg.changeUuid) {
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-xs">
+        <div>
+          <span class="font-bold text-gov-blue">{{ chg.caseNumber }}</span> — {{ chg.changeType }} ({{ chg.reportStatus }})
+          <div class="text-slate-600">{{ chg.description }}</div>
+        </div>
+        @if (isStaff() && chg.reportStatus === 'SUBMITTED') {
+          <button type="button" (click)="applyChange(chg.changeUuid)"
+                  class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">Apply Change</button>
+        }
+      </div>
+    } @empty {
+      <p class="text-xs text-slate-500">No circumstance change reports found.</p>
+    }
+  </div>
+
+  <!-- Overpayment Recovery Claims -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+    <h3 class="text-base font-bold text-slate-800">Overpayment Recovery Claims ({{ overpaymentClaims().length }})</h3>
+    @for (claim of overpaymentClaims(); track claim.claimUuid) {
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-xs">
+        <div>
+          <span class="font-bold text-slate-800">{{ claim.caseNumber }}</span> — {{ claim.overpaymentReason }} ({{ claim.claimStatus }})
+          <div class="text-slate-600">
+            Remaining: {{ claim.remainingBalance | currency }} / {{ claim.originalOverpaidAmount | currency }}
+            (Cap: {{ claim.monthlyRecoupmentCap | currency }}/mo)
+          </div>
+        </div>
+        @if (isStaff() && claim.claimStatus !== 'PAID_IN_FULL') {
+          <button type="button" (click)="recoupClaim(claim)"
+                  class="px-2.5 py-1 rounded bg-amber-600 text-white font-semibold">Execute Capped Recoupment</button>
+        }
+      </div>
+    } @empty {
+      <p class="text-xs text-slate-500">No active overpayment claims.</p>
+    }
+  </div>
+
+  @if (isStaff() && recertifications().length > 0) {
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-2">
+      <h3 class="text-base font-bold text-slate-800">Pending &amp; Processed Recertifications</h3>
+      @for (r of recertifications(); track r.recertUuid) {
+        <div class="flex items-center justify-between text-xs border-b border-slate-100 py-2">
+          <span><strong>{{ r.caseNumber }}</strong> ({{ r.citizenUsername }}) — Income ${{ r.selfAttestedIncome }} — Status: {{ r.status }}</span>
+          @if (r.status === 'SUBMITTED') {
+            <button type="button" (click)="approveRecert(r.recertUuid)"
+                    class="px-2.5 py-1 rounded bg-gov-blue text-white font-semibold">Approve Renewal</button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

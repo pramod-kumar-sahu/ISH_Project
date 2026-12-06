@@ -11,7 +11,11 @@ import {
   CaseNoteResponse,
   CaseStatus,
   CaseTaskResponse,
+  ChangeReportResponse,
+  ChangeReportStatus,
+  ChangeType,
   OpenCaseRequest,
+  RecertificationResponse,
   TaskStatus
 } from '../models/case.models';
 
@@ -92,5 +96,68 @@ export class CaseService {
       scheduledAt,
       meetingNotes
     });
+  }
+
+  reportChange(
+    caseNumber: string,
+    payload: {
+      changeType: ChangeType;
+      reportedEffectiveDate: string;
+      newMonthlyIncome?: number;
+      newHouseholdSize?: number;
+      description: string;
+    }
+  ): Observable<ChangeReportResponse> {
+    return this.http.post<ChangeReportResponse>(
+      `${API_CONFIG.baseUrl}/cases/${encodeURIComponent(caseNumber)}/changes`,
+      payload
+    );
+  }
+
+  getMyChangeReports(): Observable<ChangeReportResponse[]> {
+    return this.http.get<ChangeReportResponse[]>(`${API_CONFIG.baseUrl}/cases/changes/my-reports`);
+  }
+
+  getAllChangeReports(): Observable<ChangeReportResponse[]> {
+    return this.http.get<ChangeReportResponse[]>(`${API_CONFIG.baseUrl}/cases/changes`);
+  }
+
+  reviewChangeReport(
+    changeUuid: string,
+    status: ChangeReportStatus,
+    reviewNotes: string,
+    adjustedMonthlyBenefit?: number
+  ): Observable<ChangeReportResponse> {
+    return this.http.patch<ChangeReportResponse>(
+      `${API_CONFIG.baseUrl}/cases/changes/${encodeURIComponent(changeUuid)}/review`,
+      { status, reviewNotes, adjustedMonthlyBenefit }
+    );
+  }
+
+  submitRecertification(
+    caseNumber: string,
+    selfAttestedIncome: number,
+    householdSize: number
+  ): Observable<RecertificationResponse> {
+    return this.http.post<RecertificationResponse>(
+      `${API_CONFIG.baseUrl}/cases/${encodeURIComponent(caseNumber)}/recertifications`,
+      { selfAttestedIncome, householdSize }
+    );
+  }
+
+  getAllRecertifications(): Observable<RecertificationResponse[]> {
+    return this.http.get<RecertificationResponse[]>(`${API_CONFIG.baseUrl}/cases/recertifications`);
+  }
+
+  processRecertification(
+    recertUuid: string,
+    approved: boolean,
+    renewedMonthlyBenefit: number,
+    renewalMonths = 6
+  ): Observable<RecertificationResponse> {
+    return this.http.post<RecertificationResponse>(
+      `${API_CONFIG.baseUrl}/cases/recertifications/${encodeURIComponent(recertUuid)}/process`,
+      { approved, renewedMonthlyBenefit, renewalMonths }
+    );
   }
 }
