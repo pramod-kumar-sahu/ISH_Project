@@ -20,7 +20,7 @@ This document maintains strict separation between **verified functionality**, **
 | **Security & Secrets Hygiene Audit** | **Verified Successfully** | Static scan confirmed zero `.env` committed (`Test-Path .env == False`), zero `printStackTrace()`, zero raw SQL string concatenation, `ddl-auto: validate` enforced in all main YAMLs, PII encrypted via `AesGcmAttributeConverter` |
 | **Performance Streaming & Ledger Pagination** | **Verified Successfully** | `AnalyticsController.exportCsv` streams 500-row CSV slices directly via `BufferedWriter` with formula-injection sanitization; `benefit-payment-service` adds `/case/{caseNumber}/paged` (`PagedResponse`), bounds `my-ledger` to 50 recent txns, and chunks monthly batches in 500-account slices |
 | **Native MySQL 8.0.46 Migration & DML Grant Execution** | **Blocked (Missing Credentials)** | Local `MySQL80` is running (`127.0.0.1:3306`), but `.env` does not exist and root credentials are not available (`ERROR 1045` on unauthenticated `mysql -u root`) |
-| **Docker Compose Full Stack & `@Testcontainers` Runtime** | **Blocked (Missing Docker Desktop & WSL2)** | Workstation check confirmed `docker` CLI absent, Docker Desktop absent, and WSL2 not installed; `MySqlAndRedisContainerTest`, `EligibilityRedisContainerTest`, and `KafkaAndMySqlContainerTest` compiled and skipped cleanly |
+| **Docker Compose Full Stack & `@Testcontainers` Runtime** | **Blocked (Missing Admin/Reboot/BIOS VT-x, WSL2 & Docker Install)** | Workstation inspection found `Windows 11 Home Single Language`, `VirtualizationFirmwareEnabled: False` (`Intel Core i5-10300H`), `IsAdmin: False`, and WSL2 not installed. Official `Docker Desktop 4.101.0` installer was downloaded and SHA-256 verified (`C:\Users\Alok Roul\Downloads\Docker Desktop_4.101.0_Machine_X64_exe_en-US.exe`); `MySqlAndRedisContainerTest`, `EligibilityRedisContainerTest`, and `KafkaAndMySqlContainerTest` skipped cleanly |
 
 ---
 
@@ -36,24 +36,35 @@ This document maintains strict separation between **verified functionality**, **
 
 ## 3. Exact Remaining Manual Actions for Production Container / MySQL Sign-Off
 
-1. **Install WSL2 & Docker Desktop (requires Windows Admin + Reboot):**
+1. **Enable Hardware Virtualization in UEFI/BIOS:**
+   - Workstation probe reported `VirtualizationFirmwareEnabled: False` on `Intel(R) Core(TM) i5-10300H`. Reboot into UEFI/BIOS setup and enable **Intel Virtualization Technology (VT-x)** (needed for WSL2 + Docker Desktop on Windows 11 Home Single Language).
+2. **Install WSL2 & Docker Desktop (requires Elevated Administrator PowerShell + Reboot):**
+   - Official Docker Desktop installer is already downloaded and SHA-256 verified at `C:\Users\Alok Roul\Downloads\Docker Desktop_4.101.0_Machine_X64_exe_en-US.exe`:
    ```powershell
+   # Run inside "PowerShell (Run as Administrator)":
    wsl --install
-   # Reboot, install Docker Desktop (WSL 2 engine), then verify:
-   docker info
+   # Reboot Windows if prompted, then install Docker Desktop with WSL 2 backend:
+   & "$env:USERPROFILE\Downloads\Docker Desktop_4.101.0_Machine_X64_exe_en-US.exe" install --accept-license --backend=wsl-2
    ```
-2. **Create `.env` from `.env.example` (never commit):**
+   - Launch Docker Desktop GUI / sign in / accept prompts, then confirm:
+   ```powershell
+   wsl --status
+   docker info
+   docker compose version
+   ```
+3. **Create `.env` from `.env.example` & Provision Local MySQL 8.0.46 (never commit `.env`):**
    ```powershell
    Copy-Item .env.example .env
-   # Populate strong ISH_DB_PASSWORD, ISH_FLYWAY_PASSWORD, ISH_JWT_SECRET (64+ bytes), ISH_ENCRYPTION_SECRET (32 bytes), ISH_SSN_HASH_SALT
+   # Populate strong ISH_DB_PASSWORD, ISH_FLYWAY_PASSWORD, ISH_DB_ROOT_PASSWORD, ISH_REDIS_PASSWORD, ISH_JWT_SECRET (64+ bytes), ISH_ENCRYPTION_SECRET (32 bytes), ISH_SSN_HASH_SALT
    ```
-3. **Execute Containerized Integration Tests (`@Testcontainers` against real MySQL 8, Redis 7, Kafka KRaft):**
+   - For native MySQL (`MySQL80` running on `127.0.0.1:3306`), sign in interactively with `mysql -u root -p`, run [01-init-databases.sql](file:///C:/ISH%20PROJECT/docker/mysql/init/01-init-databases.sql), and grant `ish_migrator` + least-privilege `ish_app` across all 8 schemas (`ish_auth_db`, `ish_application_db`, `ish_verification_db`, `ish_eligibility_db`, `ish_case_db`, `ish_payment_db`, `ish_document_db`, `ish_analytics_db`).
+4. **Execute Containerized Integration Tests (`@Testcontainers` against real MySQL 8, Redis 7, Kafka KRaft):**
    ```powershell
    cd ish-backend
    .\mvnw.cmd clean verify
    # Confirm 0 skipped tests (MySqlAndRedisContainerTest, EligibilityRedisContainerTest, KafkaAndMySqlContainerTest execute and pass)
    ```
-4. **Launch & Smoke-Test Full 12-Container Docker Compose Stack:**
+5. **Launch & Smoke-Test Full 12-Container Docker Compose Stack:**
    ```powershell
    docker compose -f docker/docker-compose.yml --env-file .env up -d --build
    docker compose -f docker/docker-compose.yml ps

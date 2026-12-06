@@ -21,7 +21,7 @@ spring:
       password: ${ISH_REDIS_PASSWORD:}
       timeout: 2000ms
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${ISH_KAFKA_BOOTSTRAP:localhost:9092}
     producer:
       acks: all
       retries: 3

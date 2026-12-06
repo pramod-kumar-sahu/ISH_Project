@@ -14,14 +14,14 @@ The [`docker/docker-compose.yml`](file:///C:/ISH%20PROJECT/docker/docker-compose
 | `mysql` | `mysql:8.0.36` | `3306:3306` | Runs `01-init-databases.sql` and `02-grant-service-user.sh`; `mysqladmin ping` healthcheck |
 | `redis` | `redis:7.2-alpine` | `6379:6379` | `--requirepass` auth + `redis-cli ping` healthcheck |
 | `kafka` | `confluentinc/cp-kafka:7.6.0` | `9092:9092` | Single-node KRaft (`PROCESS_ROLES: broker,controller`, no ZooKeeper); `kafka-topics --list` check |
-| `auth-user-service` | [`Dockerfile.backend`](file:///C:/ISH%20PROJECT/docker/Dockerfile.backend) | `8081:8081` | `BUILD_ARG SERVICE_DIR=auth-user-service`; Actuator/HTTP healthcheck |
-| `application-intake-service` | `Dockerfile.backend` | `8082:8082` | `SERVICE_DIR=application-intake-service` |
-| `verification-integration-service` | `Dockerfile.backend` | `8083:8083` | `SERVICE_DIR=verification-integration-service` |
-| `eligibility-rules-service` | `Dockerfile.backend` | `8084:8084` | `SERVICE_DIR=eligibility-rules-service` |
-| `case-management-service` | `Dockerfile.backend` | `8085:8085` | `SERVICE_DIR=case-management-service` |
-| `benefit-payment-service` | `Dockerfile.backend` | `8086:8086` | `SERVICE_DIR=benefit-payment-service` |
-| `document-correspondence-service` | `Dockerfile.backend` | `8087:8087` | `SERVICE_DIR=document-correspondence-service` + `doc_vault_data` volume |
-| `reporting-analytics-service` | `Dockerfile.backend` | `8088:8088` | `SERVICE_DIR=reporting-analytics-service` |
+| `auth-user-service` | [`Dockerfile.backend`](file:///C:/ISH%20PROJECT/docker/Dockerfile.backend) | `8081:8081` | `BUILD_ARG SERVICE_NAME=auth-user-service`; `SERVER_PORT=8081` |
+| `application-intake-service` | `Dockerfile.backend` | `8082:8082` | `SERVICE_NAME=application-intake-service` |
+| `verification-integration-service` | `Dockerfile.backend` | `8083:8083` | `SERVICE_NAME=verification-integration-service` |
+| `eligibility-rules-service` | `Dockerfile.backend` | `8084:8084` | `SERVICE_NAME=eligibility-rules-service` |
+| `case-management-service` | `Dockerfile.backend` | `8085:8085` | `SERVICE_NAME=case-management-service` |
+| `benefit-payment-service` | `Dockerfile.backend` | `8086:8086` | `SERVICE_NAME=benefit-payment-service` |
+| `document-correspondence-service` | `Dockerfile.backend` | `8087:8087` | `SERVICE_NAME=document-correspondence-service` + `doc_vault_data` volume |
+| `reporting-analytics-service` | `Dockerfile.backend` | `8088:8088` | `SERVICE_NAME=reporting-analytics-service` |
 | `api-gateway` | `Dockerfile.backend` | `8080:8080` | Depends on Redis + downstream services; routes `/api/v1/**` |
 | `ish-frontend` | [`Dockerfile.frontend`](file:///C:/ISH%20PROJECT/docker/Dockerfile.frontend) | `4200:80` | Node 22 build + Nginx 1.27 SPA/API proxy ([`default.conf`](file:///C:/ISH%20PROJECT/docker/nginx/default.conf)) |
 

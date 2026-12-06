@@ -26,7 +26,8 @@ ENV SERVER_PORT=${SERVER_PORT}
 COPY --from=builder /build/${SERVICE_NAME}/target/*.jar app.jar
 
 RUN groupadd -g 1001 ishgroup && useradd -u 1001 -g ishgroup -s /bin/false ishuser \
-    && chown -R ishuser:ishgroup /app
+    && mkdir -p /var/ish/doc-vault \
+    && chown -R ishuser:ishgroup /app /var/ish/doc-vault
 USER 1001
 
 ENTRYPOINT ["java", "-XX:+UseG1GC", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]

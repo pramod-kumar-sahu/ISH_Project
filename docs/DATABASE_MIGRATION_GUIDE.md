@@ -13,7 +13,7 @@ All 8 transactional microservices own an isolated MySQL schema initialized by [`
 | # | Microservice (`Port`) | Schema Name | Flyway Migrations |
 | :--- | :--- | :--- | :--- |
 | 1 | `auth-user-service` (`8081`) | `ish_auth_db` | `V1__init_auth_schema.sql`, `V2__seed_reference_roles.sql`, `V3__seed_rbac_permissions_matrix.sql` |
-| 2 | `application-intake-service` (`8082`) | `ish_intake_db` | `V1__init_application_intake_schema.sql` |
+| 2 | `application-intake-service` (`8082`) | `ish_application_db` | `V1__init_application_intake_schema.sql` |
 | 3 | `verification-integration-service` (`8083`) | `ish_verification_db` | `V1__init_verification_schema.sql` |
 | 4 | `eligibility-rules-service` (`8084`) | `ish_eligibility_db` | `V1__init_eligibility_schema.sql`, `V2__seed_2026_fpl_and_rules.sql` |
 | 5 | `case-management-service` (`8085`) | `ish_case_db` | `V1__init_case_schema.sql`, `V2__add_lifecycle_changes_and_recertifications.sql`, `V3__add_appeals_qa_compliance_support.sql` |

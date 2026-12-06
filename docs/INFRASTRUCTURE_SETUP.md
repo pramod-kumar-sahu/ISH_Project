@@ -18,7 +18,7 @@
 | **Docker Desktop + WSL2** | `Engine 24+ / Compose v2+` | Full 12-container orchestration and `@Testcontainers` integration suites |
 
 > [!NOTE]
-> On the current validation workstation, `Java 17.0.12`, `Apache Maven 3.9.16`, `Node v26.14.0`, `npm 11.21.3`, and `MySQL 8.0.46` (`MySQL80` service running on `127.0.0.1:3306`) are installed. **Docker Desktop**, **WSL2**, native **Redis**, native **Kafka**, and local MySQL credentials (`.env`) are not yet provisioned on this host.
+> On the current validation workstation (`Windows 11 Home Single Language 10.0.26300`), `Java 17.0.12`, `Apache Maven 3.9.16`, `Node v26.14.0`, `npm 11.21.3`, and `MySQL 8.0.46` (`MySQL80` running on `127.0.0.1:3306`) are verified. **WSL2** and **Docker Desktop** are not installed, **Intel VT-x** (`VirtualizationFirmwareEnabled`) is currently `False` in BIOS/UEFI, local session privileges are non-admin (`IsAdmin: False`), and `.env` / MySQL root credentials are not yet provided. The official `Docker Desktop 4.101.0` installer has been pre-downloaded and SHA-256 verified at `C:\Users\Alok Roul\Downloads\Docker Desktop_4.101.0_Machine_X64_exe_en-US.exe`.
 
 ---
 
@@ -34,9 +34,9 @@
 | Variable | Description / Format |
 | :--- | :--- |
 | `ISH_DB_HOST`, `ISH_DB_PORT` | MySQL host (`localhost` for local mode, `mysql` inside Compose) and port (`3306`) |
-| `ISH_DB_USER`, `ISH_DB_PASSWORD` | Application runtime least-privilege MySQL credentials (`ish_app`) |
+| `ISH_DB_USER`, `ISH_DB_USERNAME`, `ISH_DB_PASSWORD` | Application runtime MySQL credentials (`ish_user` in Compose or least-privilege `ish_app` locally) |
 | `ISH_FLYWAY_USER`, `ISH_FLYWAY_PASSWORD` | Schema migration MySQL credentials (`ish_migrator`) |
-| `ISH_MYSQL_ROOT_PASSWORD` | Containerized MySQL root password for initial `docker-compose` bootstrap only |
+| `ISH_DB_ROOT_PASSWORD` | Containerized MySQL root password for initial `docker-compose` bootstrap only |
 | `ISH_JWT_SECRET` | HS512 signing secret (**minimum 64 bytes / 512 bits**) shared across Gateway & services |
 | `ISH_ENCRYPTION_SECRET` | AES-256-GCM symmetric key (**32 UTF-8 chars or 256-bit Base64**) for `AesGcmAttributeConverter` (SSN / bank PII) |
 | `ISH_SSN_HASH_SALT` | Cryptographic salt for HMAC/SHA-256 deterministic SSN duplicate indexing (`intake_applications.ssn_hash`) |
@@ -61,7 +61,7 @@ CREATE USER IF NOT EXISTS 'ish_app'@'localhost' IDENTIFIED BY '<STRONG_APP_PASSW
 -- Repeat DDL/DML grants per schema (ish_auth_db .. ish_analytics_db):
 GRANT ALL PRIVILEGES ON ish_auth_db.* TO 'ish_migrator'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON ish_auth_db.* TO 'ish_app'@'localhost';
--- (Repeat for ish_intake_db, ish_verification_db, ish_eligibility_db, ish_case_db, ish_payment_db, ish_document_db, ish_analytics_db)
+-- (Repeat for ish_application_db, ish_verification_db, ish_eligibility_db, ish_case_db, ish_payment_db, ish_document_db, ish_analytics_db)
 FLUSH PRIVILEGES;
 ```
 
