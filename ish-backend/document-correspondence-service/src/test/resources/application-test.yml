@@ -1,0 +1,33 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:ish_doc_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MYSQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+management:
+  health:
+    redis:
+      enabled: false
+
+ish:
+  redis:
+    enabled: false
+  kafka:
+    enabled: false
+  security:
+    jwt:
+      secret: TEST_ONLY_HS512_SIGNING_KEY_64_BYTES_LONG_FOR_H2_SPRING_BOOT_TESTS_01
+      issuer: ish-auth-service-test

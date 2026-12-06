@@ -48,6 +48,7 @@ public class JwtAuthenticationGatewayFilter implements GlobalFilter, Ordered {
             "/api/v1/eligibility/health",
             "/api/v1/cases/health",
             "/api/v1/payments/health",
+            "/api/v1/documents/health",
             "/actuator/health"
     );
 

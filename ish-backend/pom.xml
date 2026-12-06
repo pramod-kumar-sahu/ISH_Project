@@ -29,6 +29,7 @@
         <module>eligibility-rules-service</module>
         <module>case-management-service</module>
         <module>benefit-payment-service</module>
+        <module>document-correspondence-service</module>
     </modules>
 
     <properties>

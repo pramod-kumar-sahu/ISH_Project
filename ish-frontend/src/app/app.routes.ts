@@ -63,6 +63,12 @@ export const routes: Routes = [
       import('./features/payments/payment-workbench.component').then(m => m.PaymentWorkbenchComponent)
   },
   {
+    path: 'documents',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/documents/document-workbench.component').then(m => m.DocumentWorkbenchComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },

@@ -168,3 +168,10 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q22: How do you prevent double-disbursement of EBT benefits when payment requests or monthly batches are retried?
 - **Answer:** "`payment_transactions` enforces a `UNIQUE KEY uk_txn_idempotency (idempotency_key)` constraint, and `PaymentServiceImpl.postLedgerTransaction()` looks up `findByIdempotencyKey(idemKey)` before touching the balance. If the key already exists (such as a retried API call or re-run of `BATCH-CASE-2026-xxxxx-2026-12`), it returns the original committed transaction with `idempotentReplay = true` without mutating `current_balance` or writing a duplicate `outbox_events` record. Combined with debit overdraft protection (`available < requested` -> `422`), the double-entry EBT ledger stays strictly balanced."
+
+---
+
+### 9. Sprint 7 Implemented Walkthrough (`document-correspondence-service`)
+
+#### Q23: How did you harden document upload and download endpoints against malicious files and unauthorized cross-citizen access?
+- **Answer:** "In `DocumentCorrespondenceServiceImpl.uploadDocument()`, we enforce a strict MIME allowlist (`application/pdf`, `image/png`, `image/jpeg`, `text/plain`), reject empty uploads and `..` path-traversal filenames (`StringUtils.cleanPath`), generate a UUID-prefixed safe storage filename on disk, and record a cryptographic `SHA-256` digest (`sha256_checksum`). Both metadata and binary download (`/{documentUuid}/download`) invoke `enforceOwnerOrStaff()` so citizens can only download their own files while staff/auditors can review and verify across cases."

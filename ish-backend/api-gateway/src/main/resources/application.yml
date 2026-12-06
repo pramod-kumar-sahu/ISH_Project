@@ -54,6 +54,10 @@ spring:
           uri: ${ish.routes.payment-service-uri:http://localhost:8086}
           predicates:
             - Path=/api/v1/payments/**
+        - id: document-correspondence-service
+          uri: ${ish.routes.document-service-uri:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/documents/**,/api/v1/notices/**
 
 management:
   endpoints:

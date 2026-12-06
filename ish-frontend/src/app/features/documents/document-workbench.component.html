@@ -1,0 +1,141 @@
+<div class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-gov-blue">Document Vault &amp; Official Notice Inbox</h2>
+      <p class="text-sm text-slate-600 mt-1">
+        Upload supporting documents with SHA-256 verification and review official correspondence notices.
+      </p>
+    </div>
+    <button type="button" (click)="refreshAll()"
+            class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-800">
+      Refresh
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ successMessage() }}</div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left: Upload Form + My Documents -->
+    <div class="lg:col-span-6 space-y-6">
+      <form [formGroup]="uploadForm" (ngSubmit)="upload()"
+            class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-800">Upload Verification Document</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Document Type</label>
+            <select formControlName="documentType" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+              <option value="IDENTITY_ID">Identity / Photo ID</option>
+              <option value="INCOME_PAYSTUB">Income / Paystub</option>
+              <option value="UTILITY_BILL">Utility Bill</option>
+              <option value="RENT_RECEIPT">Rent / Lease Proof</option>
+              <option value="MEDICAL_PROOF">Medical Proof</option>
+              <option value="APPEAL_EVIDENCE">Appeal Evidence</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Application #</label>
+            <input type="text" formControlName="applicationNumber" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">File (PDF, PNG, JPEG, TXT)</label>
+          <input type="file" (change)="onFileSelected($event)" class="text-sm text-slate-700" />
+        </div>
+        <button type="submit" [disabled]="loading()"
+                class="px-4 py-2 rounded-lg bg-gov-blue hover:bg-blue-900 text-white text-sm font-semibold">
+          Upload to Secure Vault
+        </button>
+      </form>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-800">My Uploaded Documents ({{ myDocuments().length }})</h3>
+        @for (d of myDocuments(); track d.documentUuid) {
+          <div class="rounded-lg border border-slate-200 p-3 text-xs space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-800">{{ d.originalFilename }}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-700">{{ d.verificationStatus }}</span>
+            </div>
+            <div class="text-slate-500 font-mono">SHA-256: {{ d.sha256Checksum.slice(0, 20) }}... • {{ d.fileSizeBytes }} B</div>
+          </div>
+        } @empty {
+          <p class="text-xs text-slate-500">No documents uploaded yet.</p>
+        }
+      </div>
+    </div>
+
+    <!-- Right: Citizen Inbox + Staff Dispatch / Review -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-800">Official Notice Inbox ({{ inboxNotices().length }})</h3>
+        @for (n of inboxNotices(); track n.noticeUuid) {
+          <div class="rounded-lg border border-slate-200 p-3 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-gov-blue">{{ n.subject }}</span>
+              <span class="px-2 py-0.5 rounded bg-blue-50 text-gov-blue font-semibold">{{ n.deliveryStatus }}</span>
+            </div>
+            <p class="text-slate-700">{{ n.bodyRendered }}</p>
+            <div class="flex items-center justify-between text-slate-500">
+              <span>{{ n.deliveryChannel }} • {{ n.createdAt | date:'short' }}</span>
+              @if (n.deliveryStatus !== 'READ') {
+                <button type="button" (click)="markRead(n.noticeUuid)"
+                        class="text-gov-blue font-semibold hover:underline">Mark as Read</button>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="text-xs text-slate-500">Your correspondence inbox is empty.</p>
+        }
+      </div>
+
+      @if (isStaff()) {
+        <form [formGroup]="noticeForm" (ngSubmit)="sendNotice()"
+              class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <h3 class="text-base font-bold text-slate-800">Staff Correspondence Dispatch</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" formControlName="citizenUsername" placeholder="Citizen Username"
+                   class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+            <input type="text" formControlName="caseNumber" placeholder="Case #"
+                   class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select formControlName="templateCode" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+              <option value="APPROVAL_NOTICE">APPROVAL_NOTICE</option>
+              <option value="DENIAL_NOTICE">DENIAL_NOTICE</option>
+              <option value="RECERT_REMINDER">RECERT_REMINDER</option>
+              <option value="APP_RECEIVED">APP_RECEIVED</option>
+            </select>
+            <select formControlName="deliveryChannel" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+              <option value="PORTAL_INBOX">PORTAL_INBOX</option>
+              <option value="EMAIL">EMAIL</option>
+              <option value="SMS">SMS</option>
+            </select>
+          </div>
+          <button type="submit" [disabled]="loading()"
+                  class="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold">
+            Dispatch Official Notice
+          </button>
+        </form>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-800">Staff Document Verification Queue ({{ allDocuments().length }})</h3>
+          @for (doc of allDocuments(); track doc.documentUuid) {
+            <div class="flex items-center justify-between text-xs border-b border-slate-100 py-1.5">
+              <span>{{ doc.citizenUsername }} — <strong>{{ doc.originalFilename }}</strong> ({{ doc.verificationStatus }})</span>
+              <div class="flex gap-1.5">
+                <button type="button" (click)="verifyDoc(doc.documentUuid, true)"
+                        class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">Verify</button>
+                <button type="button" (click)="verifyDoc(doc.documentUuid, false)"
+                        class="px-2 py-0.5 rounded bg-rose-600 text-white font-semibold">Reject</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

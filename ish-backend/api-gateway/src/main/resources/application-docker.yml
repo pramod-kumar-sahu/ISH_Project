@@ -18,3 +18,4 @@ ish:
     eligibility-service-uri: http://eligibility-rules-service:8084
     case-service-uri: http://case-management-service:8085
     payment-service-uri: http://benefit-payment-service:8086
+    document-service-uri: http://document-correspondence-service:8087

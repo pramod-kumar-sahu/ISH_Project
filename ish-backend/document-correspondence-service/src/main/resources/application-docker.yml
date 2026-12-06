@@ -1,0 +1,22 @@
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:mysql://${ISH_DB_HOST:mysql}:${ISH_DB_PORT:3306}/${ISH_DOC_DB_NAME:ish_document_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${ISH_DB_USERNAME:ish_user}
+    password: ${ISH_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${ISH_REDIS_HOST:redis}
+      port: ${ISH_REDIS_PORT:6379}
+      password: ${ISH_REDIS_PASSWORD}
+  kafka:
+    bootstrap-servers: kafka:29092
+
+ish:
+  redis:
+    enabled: ${ISH_REDIS_ENABLED:true}
+  kafka:
+    enabled: ${ISH_KAFKA_ENABLED:true}
