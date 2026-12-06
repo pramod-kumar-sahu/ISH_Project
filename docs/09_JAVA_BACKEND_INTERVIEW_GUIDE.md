@@ -154,3 +154,10 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q20: Why do What-If simulations share the same engine as official determinations without polluting MySQL or Kafka?
 - **Answer:** "Both `evaluateOfficial()` and `simulateWhatIf()` delegate to the identical deterministic `runRules()` pipeline so benefit amounts always match policy calculations to the cent. Only `evaluateOfficial()` (guarded to staff/policy roles via `@PreAuthorize`) writes `eligibility_determinations` rows and appends a `RULES_DETERMINED` `BaseDomainEvent` to `outbox_events` inside an ACID transaction, while `simulateWhatIf()` runs read-only and returns transient trace breakdowns without mutating state."
+
+---
+
+### 7. Sprint 5 Implemented Walkthrough (`case-management-service`)
+
+#### Q21: How is the Four-Eyes Separation of Duties rule enforced for high-benefit (> $1,000/month) cases?
+- **Answer:** "When `CaseServiceImpl.openCase()` detects `monthlyBenefitAmount > $1,000.00`, it marks `supervisorApprovalRequired = true`, sets `caseStatus = PENDING_SUPERVISOR_APPROVAL`, and creates an urgent `SUPERVISOR_SIGNOFF` task without emitting `CASE_CERTIFIED`. Even if an employee holds both `ROLE_CASEWORKER` and `ROLE_SUPERVISOR` authorities, `supervisorApprove()` explicitly validates `supervisor.equalsIgnoreCase(assignedCaseworker)` and `certifiedBy`—throwing `BusinessRuleViolationException` (HTTP `422 Unprocessable Entity`) if they match. Only a distinct supervisor can transition the case to `ACTIVE` and publish `ish.case.certified.v1`."

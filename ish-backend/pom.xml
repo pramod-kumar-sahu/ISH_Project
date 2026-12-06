@@ -27,6 +27,7 @@
         <module>application-intake-service</module>
         <module>verification-integration-service</module>
         <module>eligibility-rules-service</module>
+        <module>case-management-service</module>
     </modules>
 
     <properties>

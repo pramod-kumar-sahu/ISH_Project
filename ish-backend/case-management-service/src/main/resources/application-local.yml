@@ -1,0 +1,24 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:mysql://${ISH_DB_HOST:localhost}:${ISH_DB_PORT:3306}/${ISH_CASE_DB_NAME:ish_case_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${ISH_DB_USERNAME:ish_app}
+    password: ${ISH_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    user: ${ISH_FLYWAY_USER:${ISH_DB_USERNAME:ish_app}}
+    password: ${ISH_FLYWAY_PASSWORD:${ISH_DB_PASSWORD:}}
+  data:
+    redis:
+      host: ${ISH_REDIS_HOST:localhost}
+      port: ${ISH_REDIS_PORT:6379}
+      password: ${ISH_REDIS_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${ISH_KAFKA_BOOTSTRAP:localhost:9092}
+
+logging:
+  level:
+    root: INFO
+    com.ish: DEBUG

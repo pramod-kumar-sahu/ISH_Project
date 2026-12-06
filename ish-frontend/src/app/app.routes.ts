@@ -50,6 +50,13 @@ export const routes: Routes = [
       import('./features/eligibility/eligibility-workbench.component').then(m => m.EligibilityWorkbenchComponent)
   },
   {
+    path: 'cases',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ROLE_CASEWORKER', 'ROLE_SUPERVISOR', 'ROLE_QA_AUDITOR', 'ROLE_SYS_ADMIN'] },
+    loadComponent: () =>
+      import('./features/cases/case-workbench.component').then(m => m.CaseWorkbenchComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },
