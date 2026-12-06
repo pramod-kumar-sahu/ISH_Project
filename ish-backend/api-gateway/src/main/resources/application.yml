@@ -38,6 +38,10 @@ spring:
           uri: ${ish.routes.intake-service-uri:http://localhost:8082}
           predicates:
             - Path=/api/v1/applications/**
+        - id: verification-integration-service
+          uri: ${ish.routes.verification-service-uri:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/verifications/**
 
 management:
   endpoints:

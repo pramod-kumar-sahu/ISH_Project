@@ -14,15 +14,16 @@
 | **Sprint 1A — `ish-common-security` & `auth-user-service`** *(Modules 1, 2, 31, 32)* | **COMPLETE (H2 Verified)** | `mvnw clean test` (`23/23` across `ish-common-security` `3/3` + `auth-user-service` `20/20`) | `4ef5f94` |
 | **Sprint 1B — `api-gateway`** *(Port 8080)* | **COMPLETE (Verified)** | `mvnw clean test` (`26/26` total backend tests including `ApiGatewayRoutingAndSecurityTest` `3/3`) | `1a331c1` |
 | **Sprint 1C — `ish-frontend` Auth & Admin UI + Live Gateway E2E** | **COMPLETE (H2 + Live E2E Verified)** | `ng build` succeeded; `ng test` (`7/7` Karma specs); Live HTTP E2E across `api-gateway` (`18080`) + `auth-user-service` (`18081`) passed (`12/12` assertions) | `65f5dd8` |
-| **Sprint 2 — `application-intake-service` & Angular Intake Wizard** *(Modules 3, 4, 14, 17, 21)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean test` (`32/32` across 7 modules); `ng build` & `ng test` (`9/9` Karma specs); Live 3-service E2E via Gateway passed (`5/5` probes) | *Committed in next step* |
+| **Sprint 2 — `application-intake-service` & Angular Intake Wizard** *(Modules 3, 4, 14, 17, 21)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean test` (`32/32` across 7 modules); `ng build` & `ng test` (`9/9` Karma specs); Live 3-service E2E via Gateway passed (`5/5` probes) | `ca71502` |
+| **Sprint 3 — `verification-integration-service` & Angular Verification Workbench** *(Modules 15, 16, 18, 19)* | **COMPLETE (H2 + 3-Service Live E2E Verified)** | `mvnw clean test` (`39/39` across 8 modules); `ng build` & `ng test` (`10/10` Karma specs); Live 3-service E2E via Gateway passed (`6/6` probes) | *Committed in next step* |
 
 ---
 
-## 2. Sprint 2 Completion & Next Planned Sprint
+## 2. Sprint 3 Completion & Next Planned Sprint
 
-- **Sprint 2 (Modules 3, 4, 14, 17, 21):** **COMPLETE** under H2/in-memory verification (`application-intake-service` on port `8082`, Flyway `V1`, AES-256-GCM SSN encryption + salted SHA-256 blind index duplicate detection, 7-day expedited SNAP triage, transactional `outbox_events`, Gateway routing, Angular 5-step Intake Wizard & Status Tracker).
-- **Sprint 3 (Modules 15, 16, 18, 19 — `verification-integration-service`):** *Next eligible sprint.* Identity SSA, Wage Hub, Asset Registry synthetic clearinghouse stubs, Resilience4j circuit breakers, discrepancy scoring, and Kafka consumer/producer contracts.
-- **Pending Local MySQL Check:** All Sprint 1 & Sprint 2 Flyway migrations (`auth-user-service` `V1`–`V3` and `application-intake-service` `V1`) are ready; local MySQL 8.0.46 execution remains pending user `.env` / DB credential setup.
+- **Sprint 3 (Modules 15, 16, 18, 19 — `verification-integration-service`):** **COMPLETE** under H2/in-memory verification (`verification-integration-service` on port `8083`, Flyway `V1`, synthetic SSA identity / Wage Clearinghouse / Asset Registry adapters wrapped with Resilience4j `@Retry` and `@CircuitBreaker`, discrepancy percentage scoring, supervisor override, masked SSN handling, transactional `outbox_events` for `ish.verif.verification.completed.v1`, Gateway routing, and Angular Verification Workbench `/verifications`).
+- **Sprint 4 (Modules 5, 20, 23 — `eligibility-rules-service`):** *Next eligible sprint.* 2026 FPL guideline administration, rule configuration registry, deterministic MEDICAID (138% FPL), SNAP (130% gross / 100% net + Thrifty Food Plan), and TANF rules engine + simulation mode, transactional outbox (`ish.rules.eligibility.determined.v1`), Gateway routing, and Angular Eligibility & Rules Workbench UI.
+- **Pending Local MySQL Check:** All Sprint 1–3 Flyway migrations (`auth-user-service` `V1`–`V3`, `application-intake-service` `V1`, `verification-integration-service` `V1`) are ready; local MySQL 8.0.46 execution remains pending user `.env` / DB credential setup.
 
 ---
 

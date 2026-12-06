@@ -36,6 +36,13 @@ export const routes: Routes = [
       import('./features/intake/intake-wizard.component').then(m => m.IntakeWizardComponent)
   },
   {
+    path: 'verifications',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ROLE_CASEWORKER', 'ROLE_SUPERVISOR', 'ROLE_QA_AUDITOR', 'ROLE_SYS_ADMIN'] },
+    loadComponent: () =>
+      import('./features/verification/verification-workbench.component').then(m => m.VerificationWorkbenchComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },

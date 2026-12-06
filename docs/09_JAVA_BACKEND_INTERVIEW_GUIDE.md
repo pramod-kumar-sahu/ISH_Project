@@ -134,3 +134,13 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q16: How do you guarantee `ApplicationSubmitted` events aren't lost if Kafka is down during submission?
 - **Answer:** "In `IntakeServiceImpl.submitApplication()`, we use the Transactional Outbox pattern via `ApplicationSubmittedEventPublisher`. Within the same ACID database transaction that updates the application status to `SUBMITTED` and computes the 7-day expedited vs. 30-day statutory deadline, we persist a `BaseDomainEvent` snapshot into the `outbox_events` table. When `ish.kafka.enabled=true`, it dispatches to `ish.app.application.submitted.v1` and marks `published = true` on broker acknowledgment."
+
+---
+
+### 5. Sprint 3 Implemented Walkthrough (`verification-integration-service`)
+
+#### Q17: Why did you separate each external verification provider into its own `@Component` adapter bean for Resilience4j `@Retry` and `@CircuitBreaker`?
+- **Answer:** "Spring AOP implements `@Retry` and `@CircuitBreaker` via runtime proxies around Spring beans (`spring-boot-starter-aop`). If a `@Service` calls one of its own private or same-class methods directly, Spring AOP self-invocation bypasses the proxy and neither retry nor circuit-breaker fallback executes. Isolating `SyntheticSsaProviderAdapter`, `SyntheticWageClearinghouseAdapter`, and `SyntheticAssetRegistryAdapter` behind provider interfaces (`IdentityVerificationProvider`, `WageVerificationProvider`, `AssetVerificationProvider`) guarantees every call crosses a proxy boundary, triggers retries with exponential backoff, and falls back to `PENDING_MANUAL_REVIEW` on `RequestFailedException` or `CallNotPermittedException`."
+
+#### Q18: How do you handle external provider faults, discrepancies, and PII protection in `verification-integration-service`?
+- **Answer:** "Each verification request records raw provider variance (`discrepancy_percentage`) alongside an overall outcome (`VERIFIED`, `DISCREPANCY_FLAGGED`, or `PENDING_MANUAL_REVIEW` when a circuit opens or fallback activates). Sensitive values such as SSNs are masked to `***-**-XXXX` before logging or persisting verification summaries, correlation IDs (`X-Correlation-ID`) flow from `api-gateway` through `CorrelationIdFilter` into MDC and audit logs, and supervisors (`ROLE_SUPERVISOR`, `ROLE_SYS_ADMIN`) can perform a documented override (`/{requestUuid}/override`) that updates the status to `OVERRIDDEN` and emits a `VerificationCompleted` outbox event on `ish.verif.verification.completed.v1`."

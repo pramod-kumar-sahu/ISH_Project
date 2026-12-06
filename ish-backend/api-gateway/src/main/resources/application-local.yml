@@ -19,3 +19,4 @@ ish:
   routes:
     auth-service-uri: ${ISH_AUTH_SERVICE_URI:http://localhost:8081}
     intake-service-uri: ${ISH_INTAKE_SERVICE_URI:http://localhost:8082}
+    verification-service-uri: ${ISH_VERIF_SERVICE_URI:http://localhost:8083}

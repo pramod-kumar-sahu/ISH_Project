@@ -1,0 +1,98 @@
+<div class="space-y-6">
+  <div>
+    <h2 class="text-2xl font-bold text-slate-900">Verification &amp; External Clearinghouse Hub</h2>
+    <p class="text-sm text-slate-500">
+      Synthetic SSA Identity, State Wage Clearinghouse, and Asset Registry verification with Resilience4j fault tolerance.
+    </p>
+  </div>
+
+  @if (errorBanner()) {
+    <div role="alert" class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+      {{ errorBanner() }}
+    </div>
+  }
+  @if (successBanner()) {
+    <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
+      {{ successBanner() }}
+    </div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Trigger Verification Form -->
+    <form [formGroup]="triggerForm" (ngSubmit)="runVerifications()"
+          class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3 text-sm">
+      <h3 class="text-lg font-semibold text-slate-900">Trigger Electronic Verification</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input type="text" formControlName="applicationNumber" placeholder="APP-2026-10001" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="text" formControlName="applicantName" placeholder="Applicant Full Name" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="text" formControlName="ssn" placeholder="Synthetic SSN (999-XX-XXXX)" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="text" formControlName="employerName" placeholder="Employer Name (Optional)" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="number" formControlName="declaredMonthlyIncome" min="0" step="0.01" placeholder="Monthly Income" class="rounded-lg border border-slate-300 px-3 py-2" />
+        <input type="number" formControlName="declaredCountableAssets" min="0" step="0.01" placeholder="Countable Assets" class="rounded-lg border border-slate-300 px-3 py-2" />
+      </div>
+      <label class="flex items-center space-x-2 text-xs text-slate-600">
+        <input type="checkbox" formControlName="simulateExternalFault" />
+        <span>Simulate external clearinghouse timeout (tests Resilience4j fallback)</span>
+      </label>
+      <button type="submit" class="px-4 py-2 rounded-lg bg-gov-blue text-white font-semibold">
+        Run Verification Checks
+      </button>
+    </form>
+
+    <!-- Lookup Existing Report -->
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4 text-sm">
+      <h3 class="text-lg font-semibold text-slate-900">Lookup Existing Verification Report</h3>
+      <div class="flex gap-2">
+        <input type="text" [(ngModel)]="lookupAppNumber" placeholder="Enter Application Number"
+               class="flex-1 rounded-lg border border-slate-300 px-3 py-2" />
+        <button type="button" (click)="loadReport()" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-medium">
+          Load Report
+        </button>
+      </div>
+      @if (report(); as rep) {
+        <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+          <div class="font-bold text-slate-900">{{ rep.applicationNumber }} &mdash; {{ rep.overallStatus }}</div>
+          <div class="text-xs text-slate-600">
+            Max Discrepancy Score: {{ rep.maxDiscrepancyScore }}% &middot;
+            Manual Review Required: {{ rep.manualReviewRequired ? 'YES' : 'NO' }}
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (report(); as rep) {
+    <div class="space-y-4">
+      @for (check of rep.checks; track check.requestUuid) {
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-gov-blue">{{ check.verificationType }}</span>
+              <span class="ml-2 text-xs text-slate-500">{{ check.ssnMasked }} &middot; {{ check.requestTimestamp | date:'short' }}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800">
+              {{ check.outcome }} ({{ check.discrepancyScore }}%)
+            </span>
+          </div>
+
+          <pre class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs overflow-x-auto">{{ check.rawExternalResponse }}</pre>
+
+          @if (check.outcome === 'DISCREPANCY_FLAGGED' || check.outcome === 'PENDING_MANUAL_REVIEW') {
+            <div class="flex flex-col sm:flex-row gap-2 pt-2">
+              <input type="text" [(ngModel)]="overrideNotes[check.requestUuid]"
+                     placeholder="Caseworker override justification (min 10 chars)..."
+                     class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
+              <button type="button" (click)="overrideCheck(check.requestUuid)"
+                      class="px-3 py-1.5 rounded-lg bg-amber-700 text-white text-xs font-semibold">
+                Override Discrepancy
+              </button>
+            </div>
+          }
+          @if (check.caseworkerNotes) {
+            <p class="text-xs text-emerald-800">Override Note ({{ check.overriddenBy }}): {{ check.caseworkerNotes }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -14,3 +14,4 @@ ish:
   routes:
     auth-service-uri: http://auth-user-service:8081
     intake-service-uri: http://application-intake-service:8082
+    verification-service-uri: http://verification-integration-service:8083
