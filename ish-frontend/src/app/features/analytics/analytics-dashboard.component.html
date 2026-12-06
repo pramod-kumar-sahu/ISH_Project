@@ -1,0 +1,109 @@
+<div class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-gov-blue">Executive Analytics &amp; Regulatory Reporting</h2>
+      <p class="text-sm text-slate-600 mt-1">
+        Agency caseload throughput, SLA timeliness compliance, financial disbursements, and audited CSV exports.
+      </p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" (click)="loadDashboard()"
+              class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-800">
+        Refresh KPIs
+      </button>
+      <button type="button" (click)="downloadCsv()"
+              class="px-4 py-2 rounded-lg bg-gov-blue hover:bg-blue-900 text-white text-sm font-semibold">
+        Export Audited CSV
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ successMessage() }}</div>
+  }
+
+  @if (dashboard(); as d) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="text-xs uppercase font-bold text-slate-500">Applications Submitted</div>
+        <div class="text-3xl font-bold text-gov-blue mt-1">{{ d.totalApplicationsSubmitted }}</div>
+        <div class="text-xs text-slate-500 mt-1">Approved: {{ d.totalApplicationsApproved }} ({{ d.overallApprovalRatePercent }}%)</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="text-xs uppercase font-bold text-slate-500">Total Benefits Disbursed</div>
+        <div class="text-3xl font-bold text-emerald-700 mt-1">{{ d.totalBenefitsDisbursed | currency }}</div>
+        <div class="text-xs text-slate-500 mt-1">Across all certified programs</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="text-xs uppercase font-bold text-slate-500">Avg Processing Time</div>
+        <div class="text-3xl font-bold text-slate-800 mt-1">{{ d.overallAvgProcessingDays }} d</div>
+        <div class="text-xs text-slate-500 mt-1">Within 30-day statutory ceiling</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="text-xs uppercase font-bold text-slate-500">Expedited 7-Day SLA</div>
+        <div class="text-3xl font-bold text-indigo-700 mt-1">{{ d.overallSlaCompliancePercent }}%</div>
+        <div class="text-xs text-slate-500 mt-1">Agency timeliness compliance</div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 overflow-x-auto">
+      <h3 class="text-base font-bold text-slate-800 mb-3">Program Performance Breakdown</h3>
+      <table class="min-w-full text-sm text-left">
+        <thead>
+          <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+            <th class="py-2 pr-4">Program</th>
+            <th class="py-2 pr-4">Submitted</th>
+            <th class="py-2 pr-4">Approved</th>
+            <th class="py-2 pr-4">Denied</th>
+            <th class="py-2 pr-4">Disbursed</th>
+            <th class="py-2 pr-4">Avg Days</th>
+            <th class="py-2">SLA %</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of d.programBreakdown; track p.programType) {
+            <tr class="border-b border-slate-100">
+              <td class="py-2.5 pr-4 font-bold text-gov-blue">{{ p.programType }}</td>
+              <td class="py-2.5 pr-4">{{ p.submitted }}</td>
+              <td class="py-2.5 pr-4 text-emerald-700 font-semibold">{{ p.approved }}</td>
+              <td class="py-2.5 pr-4 text-rose-700">{{ p.denied }}</td>
+              <td class="py-2.5 pr-4 font-semibold">{{ p.totalDisbursed | currency }}</td>
+              <td class="py-2.5 pr-4">{{ p.avgProcessingDays }}</td>
+              <td class="py-2.5 font-semibold">{{ p.slaCompliancePct }}%</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <form [formGroup]="metricForm" (ngSubmit)="saveMetric()"
+        class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-3">
+    <h3 class="text-base font-bold text-slate-800">Record / Refresh Daily Metric Snapshot</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+      <input type="date" formControlName="metricDate" class="rounded-lg border border-slate-300 px-3 py-1.5" />
+      <select formControlName="programType" class="rounded-lg border border-slate-300 px-2 py-1.5">
+        <option value="MEDICAID">MEDICAID</option>
+        <option value="SNAP">SNAP</option>
+        <option value="TANF">TANF</option>
+      </select>
+      <input type="number" formControlName="applicationsSubmitted" placeholder="Submitted"
+             class="rounded-lg border border-slate-300 px-3 py-1.5" />
+      <input type="number" formControlName="applicationsApproved" placeholder="Approved"
+             class="rounded-lg border border-slate-300 px-3 py-1.5" />
+    </div>
+    <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold">
+      Save Daily Snapshot
+    </button>
+  </form>
+
+  @if (csvPreview(); as csv) {
+    <div class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs font-mono overflow-x-auto">
+      <div class="font-bold text-emerald-400 mb-2">Generated Audited CSV Preview</div>
+      <pre>{{ csv }}</pre>
+    </div>
+  }
+</div>

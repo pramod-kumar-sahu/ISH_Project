@@ -58,6 +58,13 @@
           Cases
         </a>
 
+        <a *appHasRole="['ROLE_SUPERVISOR', 'ROLE_POLICY_ADMIN', 'ROLE_FINANCE_OFFICER', 'ROLE_QA_AUDITOR', 'ROLE_SYS_ADMIN']"
+           routerLink="/analytics"
+           routerLinkActive="underline font-semibold"
+           class="px-2 py-1 text-blue-100 hover:text-white">
+          Analytics
+        </a>
+
         @if (authService.isAuthenticated()) {
           <a routerLink="/payments"
              routerLinkActive="underline font-semibold"

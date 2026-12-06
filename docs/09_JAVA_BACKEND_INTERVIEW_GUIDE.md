@@ -189,3 +189,10 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q25: How did your live Gateway E2E verification catch a subtle RBAC mismatch during Sprint 9?
 - **Answer:** "Initially we guarded the Fair Hearing ruling endpoint with `ROLE_HEARING_OFFICER`, which passed unit MockMvc tests using synthetic JWT claims. However, during our live 3-service E2E run against `auth-user-service`, user provisioning failed silently when assigning `ROLE_HEARING_OFFICER` because `V2__seed_reference_roles.sql` defines the statutory role as `ROLE_APPEALS_OFFICER`, surfacing as a `401` at the Gateway. Standardizing `@PreAuthorize("hasAnyRole('APPEALS_OFFICER',...)")` across backend controllers and Angular guards resolved the contract mismatch immediately."
+
+---
+
+### 12. Sprint 10 Implemented Walkthrough (`reporting-analytics-service`)
+
+#### Q26: How does `reporting-analytics-service` support executive dashboards and regulated report exports without impacting transactional OLTP tables?
+- **Answer:** "`reporting-analytics-service` maintains dedicated denormalized rollup tables (`daily_program_metrics` and `report_export_audit`) in `ish_analytics_db` on port `8088`, isolated via database-per-service architecture. `AnalyticsService.getExecutiveDashboard()` aggregates caseload throughput, approval ratios, disbursements, and 7-day expedited SLA compliance across MEDICAID, SNAP, and TANF, while `exportCsvReport()` streams an RFC-4180 CSV export and persists an immutable audit record in `report_export_audit`."

@@ -19,3 +19,4 @@ ish:
     case-service-uri: http://case-management-service:8085
     payment-service-uri: http://benefit-payment-service:8086
     document-service-uri: http://document-correspondence-service:8087
+    analytics-service-uri: http://reporting-analytics-service:8088

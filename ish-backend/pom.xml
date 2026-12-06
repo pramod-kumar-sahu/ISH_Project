@@ -30,6 +30,7 @@
         <module>case-management-service</module>
         <module>benefit-payment-service</module>
         <module>document-correspondence-service</module>
+        <module>reporting-analytics-service</module>
     </modules>
 
     <properties>

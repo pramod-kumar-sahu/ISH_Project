@@ -81,6 +81,13 @@ export const routes: Routes = [
       import('./features/governance/governance-workbench.component').then(m => m.GovernanceWorkbenchComponent)
   },
   {
+    path: 'analytics',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ROLE_SUPERVISOR', 'ROLE_POLICY_ADMIN', 'ROLE_FINANCE_OFFICER', 'ROLE_QA_AUDITOR', 'ROLE_SYS_ADMIN'] },
+    loadComponent: () =>
+      import('./features/analytics/analytics-dashboard.component').then(m => m.AnalyticsDashboardComponent)
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ROLE_SYS_ADMIN', 'ROLE_SUPERVISOR'] },
