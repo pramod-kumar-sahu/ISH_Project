@@ -26,13 +26,13 @@ public class ApplicationSubmittedEventPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final boolean kafkaEnabled;
 
     public ApplicationSubmittedEventPublisher(
             OutboxEventRepository outboxEventRepository,
             ObjectMapper objectMapper,
-            @Autowired(required = false) KafkaTemplate<String, Object> kafkaTemplate,
+            @Autowired(required = false) KafkaTemplate<String, String> kafkaTemplate,
             @Value("${ish.kafka.enabled:false}") boolean kafkaEnabled) {
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
@@ -88,7 +88,7 @@ public class ApplicationSubmittedEventPublisher {
             return;
         }
 
-        kafkaTemplate.send(EventTopics.APP_SUBMITTED, snapshot.getApplicationNumber(), event)
+        kafkaTemplate.send(EventTopics.APP_SUBMITTED, snapshot.getApplicationNumber(), serialized)
                 .whenComplete((result, ex) -> {
                     if (ex == null) {
                         outbox.setPublished(true);

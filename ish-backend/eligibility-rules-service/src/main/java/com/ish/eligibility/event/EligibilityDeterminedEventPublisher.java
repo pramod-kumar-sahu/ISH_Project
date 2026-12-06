@@ -24,13 +24,13 @@ public class EligibilityDeterminedEventPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final boolean kafkaEnabled;
 
     public EligibilityDeterminedEventPublisher(
             OutboxEventRepository outboxEventRepository,
             ObjectMapper objectMapper,
-            @Autowired(required = false) KafkaTemplate<String, Object> kafkaTemplate,
+            @Autowired(required = false) KafkaTemplate<String, String> kafkaTemplate,
             @Value("${ish.kafka.enabled:false}") boolean kafkaEnabled) {
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
@@ -92,7 +92,7 @@ public class EligibilityDeterminedEventPublisher {
             return;
         }
 
-        kafkaTemplate.send(EventTopics.RULES_DETERMINED, response.getApplicationNumber(), event)
+        kafkaTemplate.send(EventTopics.RULES_DETERMINED, response.getApplicationNumber(), serialized)
                 .whenComplete((res, ex) -> {
                     if (ex == null) {
                         outbox.setPublished(true);

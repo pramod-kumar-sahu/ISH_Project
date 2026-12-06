@@ -24,13 +24,13 @@ public class CaseCertifiedEventPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final boolean kafkaEnabled;
 
     public CaseCertifiedEventPublisher(
             OutboxEventRepository outboxEventRepository,
             ObjectMapper objectMapper,
-            @Autowired(required = false) KafkaTemplate<String, Object> kafkaTemplate,
+            @Autowired(required = false) KafkaTemplate<String, String> kafkaTemplate,
             @Value("${ish.kafka.enabled:false}") boolean kafkaEnabled) {
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
@@ -102,13 +102,14 @@ public class CaseCertifiedEventPublisher {
             return;
         }
 
-        kafkaTemplate.send(topic, aggregateId, event)
+        kafkaTemplate.send(topic, aggregateId, serialized)
                 .whenComplete((res, ex) -> {
                     if (ex == null) {
                         outbox.setPublished(true);
                         outboxEventRepository.save(outbox);
                     } else {
-                        log.warn("Failed dispatching {} event {}: {}", eventType, event.getEventId(), ex.getMessage());
+                        log.warn("Failed dispatching {} event {}; left in outbox for retry: {}",
+                                eventType, event.getEventId(), ex.getMessage());
                     }
                 });
     }

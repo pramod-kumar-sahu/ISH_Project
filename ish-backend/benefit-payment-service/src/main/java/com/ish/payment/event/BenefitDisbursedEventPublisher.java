@@ -23,13 +23,13 @@ public class BenefitDisbursedEventPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final boolean kafkaEnabled;
 
     public BenefitDisbursedEventPublisher(
             OutboxEventRepository outboxEventRepository,
             ObjectMapper objectMapper,
-            @Autowired(required = false) KafkaTemplate<String, Object> kafkaTemplate,
+            @Autowired(required = false) KafkaTemplate<String, String> kafkaTemplate,
             @Value("${ish.kafka.enabled:false}") boolean kafkaEnabled) {
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
@@ -85,7 +85,7 @@ public class BenefitDisbursedEventPublisher {
             return;
         }
 
-        kafkaTemplate.send(EventTopics.BENEFIT_DISBURSED, txn.getCaseNumber(), event)
+        kafkaTemplate.send(EventTopics.BENEFIT_DISBURSED, txn.getCaseNumber(), serialized)
                 .whenComplete((res, ex) -> {
                     if (ex == null) {
                         outbox.setPublished(true);

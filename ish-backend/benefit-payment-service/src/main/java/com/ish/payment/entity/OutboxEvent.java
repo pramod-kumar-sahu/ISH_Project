@@ -30,7 +30,6 @@ public class OutboxEvent {
     @Column(name = "event_type", nullable = false, length = 80)
     private String eventType;
 
-    @Lob
     @Column(name = "payload", nullable = false, columnDefinition = "LONGTEXT")
     private String payload;
 
