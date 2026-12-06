@@ -182,3 +182,10 @@ This guide is designed to empower you to articulate the architectural decisions,
 
 #### Q24: How does overpayment recoupment integrate cleanly with the double-entry EBT ledger without exceeding statutory monthly limits?
 - **Answer:** "`OverpaymentService.executeRecoupment()` validates that the requested recoupment does not exceed the claim's statutory `monthly_recoupment_cap` (default 10%, throwing `422 BusinessRuleViolationException` otherwise) and caps the final deduction at `remaining_balance`. It delegates directly to `PaymentService.postLedgerTransaction()` using `LedgerEntryType.RECOUPMENT_DEBIT` and the caller's `idempotencyKey`, so balance subtraction, overdraft guard, outbox event persistence, and claim status transition (`RECOVERING` -> `PAID_IN_FULL`) execute inside one ACID transaction."
+
+---
+
+### 11. Sprint 9 Implemented Walkthrough (Fair Hearings, QA, Compliance & Support)
+
+#### Q25: How did your live Gateway E2E verification catch a subtle RBAC mismatch during Sprint 9?
+- **Answer:** "Initially we guarded the Fair Hearing ruling endpoint with `ROLE_HEARING_OFFICER`, which passed unit MockMvc tests using synthetic JWT claims. However, during our live 3-service E2E run against `auth-user-service`, user provisioning failed silently when assigning `ROLE_HEARING_OFFICER` because `V2__seed_reference_roles.sql` defines the statutory role as `ROLE_APPEALS_OFFICER`, surfacing as a `401` at the Gateway. Standardizing `@PreAuthorize("hasAnyRole('APPEALS_OFFICER',...)")` across backend controllers and Angular guards resolved the contract mismatch immediately."

@@ -111,8 +111,8 @@ npm start
 - **Sprint 6:** Benefit Issuance, EBT Ledger & Payment Management (`benefit-payment-service`) *(Complete — H2 + Live E2E)*
 - **Sprint 7:** Document Management, Notices & Multi-Channel Communications (`document-correspondence-service`) *(Complete — H2 + Live E2E)*
 - **Sprint 8:** Change Reporting, Recertifications & Overpayment Recovery *(Complete — H2 + Live E2E)*
-- **Sprint 9:** Appeals, Grievances, Quality Assurance & Compliance *(In Progress / Next)*
-- **Sprint 10:** Executive Analytics, Reporting, Archival & System Hardening
+- **Sprint 9:** Appeals, Grievances, Quality Assurance & Compliance *(Complete — H2 + Live E2E)*
+- **Sprint 10:** Executive Analytics, Reporting, Archival & System Hardening (`reporting-analytics-service`) *(In Progress / Next)*
 
 ---
 

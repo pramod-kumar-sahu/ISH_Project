@@ -1,0 +1,127 @@
+<div class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-gov-blue">Fair Hearings, Quality Assurance &amp; Support</h2>
+      <p class="text-sm text-slate-600 mt-1">
+        File and adjudicate Fair Hearing appeals, score QA case accuracy samples, and resolve citizen support tickets.
+      </p>
+    </div>
+    <button type="button" (click)="refreshAll()"
+            class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-800">
+      Refresh
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ successMessage() }}</div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- File Appeal -->
+    <form [formGroup]="appealForm" (ngSubmit)="submitAppeal()"
+          class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <h3 class="text-base font-bold text-slate-800">Request Fair Hearing Appeal</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" formControlName="caseNumber" placeholder="Case #"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="text" formControlName="disputedDecision" placeholder="Disputed Decision"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      </div>
+      <textarea rows="2" formControlName="appealReason"
+                class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"></textarea>
+      <button type="submit" [disabled]="loading()"
+              class="px-4 py-2 rounded-lg bg-gov-blue text-white text-sm font-semibold">
+        Submit Fair Hearing Appeal
+      </button>
+    </form>
+
+    <!-- Open Support Ticket -->
+    <form [formGroup]="ticketForm" (ngSubmit)="submitTicket()"
+          class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <h3 class="text-base font-bold text-slate-800">Citizen Support Helpdesk</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" formControlName="caseNumber" placeholder="Case # (Optional)"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <select formControlName="category" class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+          <option value="EBT_CARD_ISSUE">EBT_CARD_ISSUE</option>
+          <option value="PORTAL_ACCESS">PORTAL_ACCESS</option>
+          <option value="BENEFIT_INQUIRY">BENEFIT_INQUIRY</option>
+          <option value="DOCUMENT_HELP">DOCUMENT_HELP</option>
+        </select>
+      </div>
+      <input type="text" formControlName="subject" placeholder="Subject"
+             class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      <textarea rows="2" formControlName="description"
+                class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"></textarea>
+      <button type="submit" [disabled]="loading()"
+              class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-semibold">
+        Open Support Ticket
+      </button>
+    </form>
+  </div>
+
+  <!-- Appeals Docket -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+    <h3 class="text-base font-bold text-slate-800">Appeals &amp; Fair Hearings ({{ appeals().length }})</h3>
+    @for (a of appeals(); track a.appealUuid) {
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-xs">
+        <div>
+          <span class="font-bold text-gov-blue">{{ a.caseNumber }}</span> — {{ a.disputedDecision }} ({{ a.appealStatus }})
+          <div class="text-slate-600">{{ a.appealReason }}</div>
+        </div>
+        @if (isDocketStaff() && a.appealStatus === 'FILED') {
+          <div class="flex gap-1.5">
+            <button type="button" (click)="ruleAppeal(a.appealUuid, true)"
+                    class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">Overturn</button>
+            <button type="button" (click)="ruleAppeal(a.appealUuid, false)"
+                    class="px-2.5 py-1 rounded bg-slate-700 text-white font-semibold">Uphold</button>
+          </div>
+        }
+      </div>
+    } @empty {
+      <p class="text-xs text-slate-500">No appeals recorded.</p>
+    }
+  </div>
+
+  <!-- Support Tickets -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+    <h3 class="text-base font-bold text-slate-800">Support Tickets ({{ tickets().length }})</h3>
+    @for (t of tickets(); track t.ticketUuid) {
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-xs">
+        <div>
+          <span class="font-bold text-slate-800">{{ t.subject }}</span> — {{ t.category }} ({{ t.ticketStatus }})
+          <div class="text-slate-600">{{ t.description }}</div>
+        </div>
+        @if (isSupportStaff() && t.ticketStatus !== 'RESOLVED') {
+          <button type="button" (click)="resolveSupportTicket(t.ticketUuid)"
+                  class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">Resolve</button>
+        }
+      </div>
+    } @empty {
+      <p class="text-xs text-slate-500">No support tickets found.</p>
+    }
+  </div>
+
+  @if (authService.hasAnyRole(['ROLE_QA_AUDITOR', 'ROLE_SUPERVISOR', 'ROLE_SYS_ADMIN'])) {
+    <form [formGroup]="qaForm" (ngSubmit)="submitQaAudit()"
+          class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+      <h3 class="text-base font-bold text-slate-800">QA Accuracy Audit Scoring ({{ qaAudits().length }} recorded)</h3>
+      <div class="grid grid-cols-3 gap-2">
+        <input type="text" formControlName="caseNumber" placeholder="Case #"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="number" formControlName="accuracyScore" placeholder="Score (0-100)"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        <input type="text" formControlName="defectCategory" placeholder="Defect Category"
+               class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      </div>
+      <input type="text" formControlName="findings" placeholder="Audit Findings"
+             class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-semibold">
+        Record QA Audit Score
+      </button>
+    </form>
+  }
+</div>
