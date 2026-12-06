@@ -10,11 +10,21 @@ import com.ish.analytics.repository.DailyProgramMetricRepository;
 import com.ish.analytics.repository.ReportExportAuditRepository;
 import com.ish.common.security.util.SecurityContextHelper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.StringWriter;
+import java.io.UncheckedIOException;
+import java.io.Writer;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -122,31 +132,95 @@ public class AnalyticsService {
                 .build();
     }
 
+    private static final int EXPORT_BATCH_SIZE = 500;
+    private static final String CSV_HEADER =
+            "metric_date,program_type,submitted,approved,denied,avg_processing_days,total_disbursed,sla_compliance_pct\n";
+
     @Transactional
     public String exportCsvReport() {
-        List<DailyProgramMetric> rows = metricRepository.findAllByOrderByMetricDateDescProgramTypeAsc();
-        StringBuilder sb = new StringBuilder();
-        sb.append("metric_date,program_type,submitted,approved,denied,avg_processing_days,total_disbursed,sla_compliance_pct\n");
-        for (DailyProgramMetric r : rows) {
-            sb.append(r.getMetricDate()).append(',')
-                    .append(r.getProgramType()).append(',')
-                    .append(r.getApplicationsSubmitted()).append(',')
-                    .append(r.getApplicationsApproved()).append(',')
-                    .append(r.getApplicationsDenied()).append(',')
-                    .append(r.getAvgProcessingDays()).append(',')
-                    .append(r.getTotalBenefitDisbursed()).append(',')
-                    .append(r.getExpeditedSlaCompliancePct()).append('\n');
-        }
+        StringWriter sw = new StringWriter();
+        int totalRows = writePagedCsv(sw);
+        recordExportAudit(totalRows);
+        return sw.toString();
+    }
 
+    /**
+     * Streams executive KPI metrics in bounded database pages directly to the HTTP response stream
+     * so large historical exports do not buffer the full dataset in JVM heap memory.
+     */
+    @Transactional
+    public int streamCsvReport(OutputStream outputStream) {
+        BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, StandardCharsets.UTF_8));
+        int totalRows = writePagedCsv(writer);
+        try {
+            writer.flush();
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed flushing streamed analytics CSV report", ex);
+        }
+        recordExportAudit(totalRows);
+        return totalRows;
+    }
+
+    private int writePagedCsv(Writer writer) {
+        try {
+            writer.write(CSV_HEADER);
+            int page = 0;
+            int totalRows = 0;
+            Page<DailyProgramMetric> slice;
+            do {
+                slice = metricRepository.findAllByOrderByMetricDateDescProgramTypeAsc(
+                        PageRequest.of(page, EXPORT_BATCH_SIZE));
+                for (DailyProgramMetric r : slice.getContent()) {
+                    appendCsvRow(writer, r);
+                    totalRows++;
+                }
+                writer.flush();
+                page++;
+            } while (slice.hasNext());
+            return totalRows;
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed writing analytics CSV report", ex);
+        }
+    }
+
+    private void appendCsvRow(Writer writer, DailyProgramMetric r) throws IOException {
+        writer.write(String.valueOf(r.getMetricDate()));
+        writer.write(',');
+        writer.write(sanitizeCsvCell(r.getProgramType()));
+        writer.write(',');
+        writer.write(String.valueOf(r.getApplicationsSubmitted()));
+        writer.write(',');
+        writer.write(String.valueOf(r.getApplicationsApproved()));
+        writer.write(',');
+        writer.write(String.valueOf(r.getApplicationsDenied()));
+        writer.write(',');
+        writer.write(String.valueOf(r.getAvgProcessingDays()));
+        writer.write(',');
+        writer.write(String.valueOf(r.getTotalBenefitDisbursed()));
+        writer.write(',');
+        writer.write(String.valueOf(r.getExpeditedSlaCompliancePct()));
+        writer.write('\n');
+    }
+
+    private String sanitizeCsvCell(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String safe = (!raw.isEmpty() && "=+-@".indexOf(raw.charAt(0)) >= 0) ? "'" + raw : raw;
+        if (safe.indexOf(',') >= 0 || safe.indexOf('"') >= 0 || safe.indexOf('\n') >= 0) {
+            return '"' + safe.replace("\"", "\"\"") + '"';
+        }
+        return safe;
+    }
+
+    private void recordExportAudit(int rowCount) {
         String actor = SecurityContextHelper.getCurrentUsername();
         exportAuditRepository.save(ReportExportAudit.builder()
                 .reportType("CASELOAD_AND_DISBURSEMENT_SUMMARY")
                 .format("CSV")
-                .rowCount(rows.size())
+                .rowCount(rowCount)
                 .exportedBy(actor != null ? actor : "SYSTEM")
                 .build());
-
-        return sb.toString();
     }
 
     private BigDecimal averageDecimal(List<BigDecimal> values) {

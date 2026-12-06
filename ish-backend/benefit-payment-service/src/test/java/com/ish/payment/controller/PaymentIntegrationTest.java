@@ -132,6 +132,16 @@ class PaymentIntegrationTest {
         mockMvc.perform(get("/api/v1/payments/case/CASE-2026-60001")
                         .header("Authorization", "Bearer " + otherCitJwt))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/payments/case/CASE-2026-60001/paged?page=0&size=10")
+                        .header("Authorization", "Bearer " + ownerCitJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].caseNumber").value("CASE-2026-60001"));
+
+        mockMvc.perform(get("/api/v1/payments/case/CASE-2026-60001/paged")
+                        .header("Authorization", "Bearer " + otherCitJwt))
+                .andExpect(status().isForbidden());
     }
 
     @Test

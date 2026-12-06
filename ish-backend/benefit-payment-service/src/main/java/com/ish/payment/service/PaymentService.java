@@ -1,5 +1,6 @@
 package com.ish.payment.service;
 
+import com.ish.common.dto.pagination.PagedResponse;
 import com.ish.payment.dto.request.IssueLedgerTransactionRequest;
 import com.ish.payment.dto.request.ProvisionBenefitAccountRequest;
 import com.ish.payment.dto.request.RunPayoutBatchRequest;
@@ -24,6 +25,8 @@ public interface PaymentService {
     CitizenLedgerSummaryResponse getMyLedgerSummary();
 
     List<PaymentTransactionResponse> getTransactionsByCase(String caseNumber);
+
+    PagedResponse<PaymentTransactionResponse> getTransactionsByCasePaged(String caseNumber, int page, int size);
 
     List<BenefitAccountResponse> getAllAccounts();
 

@@ -3,6 +3,8 @@ package com.ish.payment.repository;
 import com.ish.payment.entity.AccountStatus;
 import com.ish.payment.entity.BenefitAccount;
 import com.ish.payment.entity.ProgramType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -15,4 +17,6 @@ public interface BenefitAccountRepository extends JpaRepository<BenefitAccount, 
     List<BenefitAccount> findByCitizenUsernameOrderByCreatedAtDesc(String citizenUsername);
 
     List<BenefitAccount> findByProgramTypeAndAccountStatus(ProgramType programType, AccountStatus status);
+
+    Page<BenefitAccount> findByProgramTypeAndAccountStatus(ProgramType programType, AccountStatus status, Pageable pageable);
 }

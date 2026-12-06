@@ -6,14 +6,15 @@ import com.ish.analytics.dto.RecordDailyMetricRequest;
 import com.ish.analytics.service.AnalyticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;
 
@@ -51,12 +52,10 @@ public class AnalyticsController {
 
     @GetMapping(value = "/export/csv", produces = "text/csv")
     @PreAuthorize("hasAnyRole('SUPERVISOR','POLICY_ADMIN','FINANCE_OFFICER','QA_AUDITOR','SYS_ADMIN')")
-    @Operation(summary = "Export caseload and disbursement KPI report as RFC-4180 CSV with audit log")
-    public ResponseEntity<String> exportCsv() {
-        String csv = analyticsService.exportCsvReport();
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("text/csv"))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ish-executive-report.csv\"")
-                .body(csv);
+    @Operation(summary = "Stream caseload and disbursement KPI report as RFC-4180 CSV with audit log")
+    public void exportCsv(HttpServletResponse response) throws IOException {
+        response.setContentType("text/csv; charset=UTF-8");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ish-executive-report.csv\"");
+        analyticsService.streamCsvReport(response.getOutputStream());
     }
 }

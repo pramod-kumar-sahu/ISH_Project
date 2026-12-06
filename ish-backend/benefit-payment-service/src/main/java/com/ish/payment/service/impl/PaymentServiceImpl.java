@@ -1,5 +1,6 @@
 package com.ish.payment.service.impl;
 
+import com.ish.common.dto.pagination.PagedResponse;
 import com.ish.common.exception.BusinessRuleViolationException;
 import com.ish.common.exception.DuplicateEntityException;
 import com.ish.common.exception.ResourceNotFoundException;
@@ -19,6 +20,8 @@ import com.ish.payment.repository.PayoutBatchRepository;
 import com.ish.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -132,34 +135,38 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PayoutBatchResponse runMonthlyPayoutBatch(RunPayoutBatchRequest request) {
-        List<BenefitAccount> activeAccounts = accountRepository.findByProgramTypeAndAccountStatus(
-                request.getProgramType(), AccountStatus.ACTIVE);
-
         int processed = 0;
         BigDecimal totalDisbursed = BigDecimal.ZERO;
         String period = request.getBillingPeriod().trim();
+        int page = 0;
+        Page<BenefitAccount> slice;
 
-        for (BenefitAccount account : activeAccounts) {
-            if (account.getMonthlyAuthorized().signum() <= 0) {
-                continue;
+        do {
+            slice = accountRepository.findByProgramTypeAndAccountStatus(
+                    request.getProgramType(), AccountStatus.ACTIVE, PageRequest.of(page, 500));
+            for (BenefitAccount account : slice.getContent()) {
+                if (account.getMonthlyAuthorized().signum() <= 0) {
+                    continue;
+                }
+                String batchIdemKey = "BATCH-" + account.getCaseNumber() + "-" + period;
+                if (transactionRepository.findByIdempotencyKey(batchIdemKey).isPresent()) {
+                    continue;
+                }
+
+                PaymentTransactionResponse txnResp = postLedgerTransaction(IssueLedgerTransactionRequest.builder()
+                        .caseNumber(account.getCaseNumber())
+                        .idempotencyKey(batchIdemKey)
+                        .entryType(LedgerEntryType.CREDIT_ISSUED)
+                        .amount(account.getMonthlyAuthorized())
+                        .billingPeriod(period)
+                        .referenceCode("MONTHLY_BATCH_" + period)
+                        .build());
+
+                processed++;
+                totalDisbursed = totalDisbursed.add(txnResp.getAmount());
             }
-            String batchIdemKey = "BATCH-" + account.getCaseNumber() + "-" + period;
-            if (transactionRepository.findByIdempotencyKey(batchIdemKey).isPresent()) {
-                continue;
-            }
-
-            PaymentTransactionResponse txnResp = postLedgerTransaction(IssueLedgerTransactionRequest.builder()
-                    .caseNumber(account.getCaseNumber())
-                    .idempotencyKey(batchIdemKey)
-                    .entryType(LedgerEntryType.CREDIT_ISSUED)
-                    .amount(account.getMonthlyAuthorized())
-                    .billingPeriod(period)
-                    .referenceCode("MONTHLY_BATCH_" + period)
-                    .build());
-
-            processed++;
-            totalDisbursed = totalDisbursed.add(txnResp.getAmount());
-        }
+            page++;
+        } while (slice.hasNext());
 
         String batchNumber = String.format("BATCH-%d-%05d", LocalDate.now().getYear(), 10000 + RANDOM.nextInt(90000));
         PayoutBatch batch = batchRepository.save(PayoutBatch.builder()
@@ -189,7 +196,9 @@ public class PaymentServiceImpl implements PaymentService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        List<PaymentTransactionResponse> txns = transactionRepository.findByCitizenUsernameOrderByCreatedAtDesc(citizen)
+        List<PaymentTransactionResponse> txns = transactionRepository
+                .findByCitizenUsernameOrderByCreatedAtDesc(citizen, PageRequest.of(0, 50))
+                .getContent()
                 .stream()
                 .map(t -> toTransactionResponse(t, false))
                 .toList();
@@ -206,6 +215,37 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public List<PaymentTransactionResponse> getTransactionsByCase(String caseNumber) {
         BenefitAccount account = findAccountOrThrow(caseNumber);
+        assertCaseLedgerAccess(account, caseNumber);
+
+        return transactionRepository.findByCaseNumberOrderByCreatedAtDesc(account.getCaseNumber())
+                .stream()
+                .map(t -> toTransactionResponse(t, false))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponse<PaymentTransactionResponse> getTransactionsByCasePaged(String caseNumber, int page, int size) {
+        BenefitAccount account = findAccountOrThrow(caseNumber);
+        assertCaseLedgerAccess(account, caseNumber);
+
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 200);
+        Page<PaymentTransaction> slice = transactionRepository.findByCaseNumberOrderByCreatedAtDesc(
+                account.getCaseNumber(), PageRequest.of(safePage, safeSize));
+
+        return PagedResponse.<PaymentTransactionResponse>builder()
+                .content(slice.getContent().stream().map(t -> toTransactionResponse(t, false)).toList())
+                .pageNumber(slice.getNumber())
+                .pageSize(slice.getSize())
+                .totalElements(slice.getTotalElements())
+                .totalPages(slice.getTotalPages())
+                .first(slice.isFirst())
+                .last(slice.isLast())
+                .build();
+    }
+
+    private void assertCaseLedgerAccess(BenefitAccount account, String caseNumber) {
         boolean isStaff = SecurityContextHelper.hasRole("ROLE_FINANCE_OFFICER")
                 || SecurityContextHelper.hasRole("ROLE_CASEWORKER")
                 || SecurityContextHelper.hasRole("ROLE_SUPERVISOR")
@@ -215,11 +255,6 @@ public class PaymentServiceImpl implements PaymentService {
         if (!isStaff && !currentUsername().equalsIgnoreCase(account.getCitizenUsername())) {
             throw new AccessDeniedException("You do not have permission to view ledger for case " + caseNumber);
         }
-
-        return transactionRepository.findByCaseNumberOrderByCreatedAtDesc(account.getCaseNumber())
-                .stream()
-                .map(t -> toTransactionResponse(t, false))
-                .toList();
     }
 
     @Override

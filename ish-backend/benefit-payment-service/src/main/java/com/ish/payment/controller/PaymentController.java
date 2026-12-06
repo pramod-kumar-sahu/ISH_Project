@@ -99,4 +99,14 @@ public class PaymentController {
     public ResponseEntity<List<PaymentTransactionResponse>> getByCase(@PathVariable String caseNumber) {
         return ResponseEntity.ok(paymentService.getTransactionsByCase(caseNumber));
     }
+
+    @GetMapping("/case/{caseNumber}/paged")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Retrieve paginated ledger transactions for a specific case")
+    public ResponseEntity<com.ish.common.dto.pagination.PagedResponse<PaymentTransactionResponse>> getByCasePaged(
+            @PathVariable String caseNumber,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(paymentService.getTransactionsByCasePaged(caseNumber, page, size));
+    }
 }
